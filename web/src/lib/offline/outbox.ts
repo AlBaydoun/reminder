@@ -30,7 +30,9 @@ export type OutboxKind =
   | 'dismissReminder'
   | 'createDrawing'
   | 'updateDrawing'
-  | 'deleteDrawing';
+  | 'deleteDrawing'
+  | 'updateProfile'
+  | 'logFocus';
 
 export interface OutboxOp {
   /** Ordering and de-duplication. */

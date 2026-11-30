@@ -247,6 +247,27 @@ export function offlineCapable(server: typeof ServerApi): typeof ServerApi {
         () => server.completeItem(id, done, cascade),
         () => {
           const at = nowIso();
+          // Into the local log too, so finishing something offline earns its
+          // XP now rather than once the connection returns.
+          const target = mirrorNow().items.find((i) => i.id === id);
+          if (target) {
+            patchMirror((state) => ({
+              ...state,
+              history: [
+                ...state.history,
+                {
+                  kind: done ? 'completed' : 'reopened',
+                  at,
+                  itemId: id,
+                  title: target.title,
+                  icon: target.icon,
+                  effortMinutes: target.effortMinutes,
+                  priority: target.priority,
+                  energy: target.energy,
+                },
+              ],
+            }));
+          }
           patchMirror((state) => ({
             ...state,
             items: state.items.map((item) =>
@@ -571,11 +592,17 @@ export function offlineCapable(server: typeof ServerApi): typeof ServerApi {
       return mirrored;
     },
 
-    /** Settings changed offline are worth keeping, but are not queued work. */
+    /**
+     * Settings changed offline are queued like any other change.
+     *
+     * An earlier version queued this as an item update with no arguments,
+     * which the server rejected on replay — so a setting changed on a plane
+     * was silently lost once the connection came back.
+     */
     updateProfile: (patchBody) =>
       write(
-        'updateItem',
-        [],
+        'updateProfile',
+        [patchBody],
         () => server.updateProfile(patchBody),
         () => {
           const user = mirrorNow().user;
@@ -590,6 +617,52 @@ export function offlineCapable(server: typeof ServerApi): typeof ServerApi {
           };
           recordFromServer({ user: updated });
           return updated;
+        },
+      ),
+
+    /** Progress keeps working offline from the last log the server sent. */
+    history: (days = 400) =>
+      read(
+        () => server.history(days),
+        (value) => recordFromServer({ history: value.events }),
+        () => ({
+          events: mirrorNow().history,
+          timeZone: mirrorNow().user?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+          serverTime: new Date().toISOString(),
+        }),
+      ),
+
+    /**
+     * A focus session finished offline still counts. It is queued for the
+     * server and added to the local log at once, so the XP shows immediately
+     * rather than after the next connection.
+     */
+    logFocus: (input) =>
+      write(
+        'logFocus',
+        [input],
+        () => server.logFocus(input),
+        () => {
+          const item = input.itemId ? mirrorNow().items.find((i) => i.id === input.itemId) : undefined;
+          patchMirror((state) => ({
+            ...state,
+            history: [
+              ...state.history,
+              {
+                kind: 'focus',
+                at: new Date().toISOString(),
+                itemId: input.itemId ?? null,
+                title: item?.title ?? '',
+                icon: item?.icon ?? '',
+                effortMinutes: item?.effortMinutes ?? 0,
+                priority: item?.priority ?? 2,
+                energy: item?.energy ?? 3,
+                minutes: input.minutes,
+                finished: input.finished,
+              },
+            ],
+          }));
+          return { ok: true };
         },
       ),
 

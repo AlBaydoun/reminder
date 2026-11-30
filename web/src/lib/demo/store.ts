@@ -21,6 +21,8 @@ export interface DemoActivity {
   kind: string;
   itemId: string | null;
   createdAt: string;
+  /** Extra detail some events carry — a focus session's length, for one. */
+  payload?: Record<string, unknown>;
 }
 
 export interface DemoBackup {

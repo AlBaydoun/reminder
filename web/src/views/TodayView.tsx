@@ -6,6 +6,7 @@ import { Countdown } from '../components/Countdown';
 import { EmptyState, ProgressRing } from '../components/ui';
 import { formatWhen, isOverdue } from '../lib/format';
 import { colorFromString } from '../lib/text';
+import { ProgressHud } from '../components/game/ProgressHud';
 import { useAuth } from '../store/auth';
 import { itemPath, useData } from '../store/data';
 import { useTranslation, useUi } from '../store/ui';
@@ -59,7 +60,6 @@ export function TodayView() {
 
   const focus = overview?.focus.filter((f) => !f.blocked).slice(0, 5) ?? [];
   const quickWins = focus.filter((f) => f.reasons.some((r) => r.code === 'quick_win')).slice(0, 4);
-  const streak = overview?.streak;
 
   const titleFor = (id: string) => items.find((i) => i.id === id)?.title ?? '';
 
@@ -135,18 +135,11 @@ export function TodayView() {
             })}
           </p>
         </div>
-        {streak && streak.current > 0 && (
-          <motion.div
-            className="streak-badge"
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-          >
-            <Flame size={16} />
-            <span className="mono">{dict.today.streak.replace('{n}', String(streak.current))}</span>
-          </motion.div>
-        )}
       </header>
+
+      {/* Level, streak and goal — one source for the streak, so the number
+          here always matches the one on the progress screen. */}
+      <ProgressHud />
 
       <QuickAdd />
 

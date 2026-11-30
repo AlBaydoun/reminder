@@ -7,6 +7,8 @@ import type {
   CustomSound,
   Drawing,
   DueReminder,
+  HistoryEvent,
+  HistoryResponse,
   Item,
   Overview,
   Reminder,
@@ -159,10 +161,17 @@ function nextPosition(s: DemoState, parentId: string | null): number {
   return siblings.reduce((max, i) => Math.max(max, i.position), 0) + 1000;
 }
 
-function log(s: DemoState, kind: string, itemId: string | null) {
-  s.activity.unshift({ id: newId(), kind, itemId, createdAt: nowIso() });
+function log(s: DemoState, kind: string, itemId: string | null, payload?: Record<string, unknown>) {
+  s.activity.unshift({ id: newId(), kind, itemId, createdAt: nowIso(), ...(payload ? { payload } : {}) });
   if (s.activity.length > 4000) s.activity.length = 4000;
 }
+
+const HISTORY_KINDS: Record<string, HistoryEvent['kind']> = {
+  'item.completed': 'completed',
+  'item.recurred': 'recurred',
+  'item.reopened': 'reopened',
+  'focus.session': 'focus',
+};
 
 function makeItem(s: DemoState, input: Partial<Item> & { title: string }): Item {
   const ts = nowIso();
@@ -839,6 +848,42 @@ export const api = {
         days,
       }),
     );
+  },
+
+  /** Same shape as the server's, built from the in-browser activity log. */
+  async history(days = 400): Promise<HistoryResponse> {
+    const s = await load();
+    const since = Date.now() - days * 86_400_000;
+    const byId = new Map(s.items.map((i) => [i.id, i]));
+    const events: HistoryEvent[] = s.activity
+      .filter((a) => HISTORY_KINDS[a.kind] && Date.parse(a.createdAt) >= since)
+      .map((a) => {
+        const item = a.itemId ? byId.get(a.itemId) : undefined;
+        const kind = HISTORY_KINDS[a.kind];
+        return {
+          kind,
+          at: a.createdAt,
+          itemId: a.itemId,
+          title: item?.title ?? '',
+          icon: item?.icon ?? '',
+          effortMinutes: item?.effortMinutes ?? 0,
+          priority: item?.priority ?? 2,
+          energy: item?.energy ?? 3,
+          ...(kind === 'focus'
+            ? { minutes: Number(a.payload?.minutes ?? 0), finished: Boolean(a.payload?.finished) }
+            : {}),
+        };
+      })
+      .sort((a, b) => a.at.localeCompare(b.at));
+    return settle({ events, timeZone: s.user.timezone, serverTime: nowIso() });
+  },
+
+  async logFocus(input: { itemId?: string | null; minutes: number; finished: boolean }) {
+    const s = await load();
+    const itemId = input.itemId && s.items.some((i) => i.id === input.itemId) ? input.itemId : null;
+    log(s, 'focus.session', itemId, { minutes: Math.round(input.minutes), finished: input.finished });
+    await save();
+    return settle({ ok: true });
   },
 
   async search(q: string) {

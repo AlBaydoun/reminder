@@ -14,6 +14,7 @@ import {
   workloadForecast,
 } from '../lib/reasoning.js';
 import { isValidTimeZone } from '../lib/time.js';
+import { logActivity } from '../lib/items.js';
 
 export const brainRouter = Router();
 brainRouter.use(requireAuth);
@@ -164,5 +165,104 @@ brainRouter.get(
         snippet: String(r.notes ?? '').slice(0, 160),
       })),
     });
+  }),
+);
+
+/**
+ * Everything that has been done, for the progress engine.
+ *
+ * Progress — XP, levels, streaks, achievements — is derived on the client from
+ * this log rather than stored, so it cannot drift from what actually happened.
+ * Recurring tasks matter here: they overwrite their own `completed_at` every
+ * time, so only the log still knows each occurrence was done.
+ */
+const HISTORY_KINDS: Record<string, 'completed' | 'recurred' | 'reopened' | 'focus'> = {
+  'item.completed': 'completed',
+  'item.recurred': 'recurred',
+  'item.reopened': 'reopened',
+  'focus.session': 'focus',
+};
+
+brainRouter.get(
+  '/history',
+  route((req, res) => {
+    const user = currentUser(req);
+    const ctx = userContext(user.id);
+    const days = Math.min(Math.max(Number(req.query.days ?? 400) || 400, 1), 800);
+    const since = new Date(Date.now() - days * 86_400_000).toISOString();
+
+    const rows = db
+      .prepare(
+        `SELECT a.kind, a.item_id, a.payload, a.created_at,
+                i.title, i.icon, i.effort_minutes, i.priority, i.energy
+         FROM activity a
+         LEFT JOIN items i ON i.id = a.item_id
+         WHERE a.user_id = ?
+           AND a.kind IN ('item.completed', 'item.recurred', 'item.reopened', 'focus.session')
+           AND a.created_at >= ?
+         ORDER BY a.created_at ASC`,
+      )
+      .all(user.id, since) as Array<{
+      kind: string;
+      item_id: string | null;
+      payload: string;
+      created_at: string;
+      title: string | null;
+      icon: string | null;
+      effort_minutes: number | null;
+      priority: number | null;
+      energy: number | null;
+    }>;
+
+    const events = rows.map((row) => {
+      const payload = parseJson<Record<string, unknown>>(row.payload, {});
+      const kind = HISTORY_KINDS[row.kind];
+      return {
+        kind,
+        at: row.created_at,
+        itemId: row.item_id,
+        // A deleted task still happened; it keeps its points.
+        title: row.title ?? String(payload.title ?? ''),
+        icon: row.icon ?? '',
+        effortMinutes: Number(row.effort_minutes ?? 0),
+        priority: Number(row.priority ?? 2),
+        energy: Number(row.energy ?? 3),
+        ...(kind === 'focus'
+          ? { minutes: Number(payload.minutes ?? 0), finished: Boolean(payload.finished) }
+          : {}),
+      };
+    });
+
+    res.json({ events, timeZone: ctx.timeZone, serverTime: new Date().toISOString() });
+  }),
+);
+
+/** A focus session ended — finished or abandoned. Both are worth recording honestly. */
+brainRouter.post(
+  '/focus',
+  route((req, res) => {
+    const user = currentUser(req);
+    const body = z
+      .object({
+        itemId: z.string().max(80).nullable().optional(),
+        minutes: z.number().min(0).max(24 * 60),
+        finished: z.boolean(),
+      })
+      .parse(req.body ?? {});
+
+    // A session can only be logged against the caller's own task.
+    let itemId: string | null = null;
+    if (body.itemId) {
+      const owned = db
+        .prepare(`SELECT id FROM items WHERE id = ? AND user_id = ?`)
+        .get(body.itemId, user.id) as { id: string } | undefined;
+      itemId = owned?.id ?? null;
+    }
+
+    logActivity(user.id, 'focus.session', itemId, {
+      minutes: Math.round(body.minutes),
+      finished: body.finished,
+    });
+    res.json({ ok: true });
   }),
 );

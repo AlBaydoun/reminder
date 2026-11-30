@@ -132,6 +132,12 @@ export const useData = create<DataState>((set, get) => ({
   async toggleComplete(id, done = true, cascade = false) {
     const previous = get().items;
     const now = new Date().toISOString();
+
+    // The reward lands with the tick, not after the round trip.
+    const target = previous.find((i) => i.id === id);
+    if (target && (target.status === 'done') !== done) {
+      void import('./progress').then(({ useProgress }) => useProgress.getState().noteCompletion(target, done));
+    }
     set({
       items: previous.map((i) =>
         i.id === id || (cascade && isDescendant(previous, i.id, id))

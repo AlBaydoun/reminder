@@ -28,7 +28,7 @@ function item(over: Partial<Item> = {}): Item {
   seq++;
   return {
     id: `i${seq}`, parentId: null, title: `Task ${seq}`, notes: '', icon: '', color: '',
-    status: 'open', priority: 3, energy: 3, effortMinutes: 30, dueAt: null, startAt: null,
+    status: 'open', priority: 2, energy: 3, effortMinutes: 30, dueAt: null, startAt: null,
     recurrence: null, tags: [], blockedBy: [], meta: {}, position: seq, pinned: false,
     displayMode: 'text', inkDrawingId: null,
     createdAt: at(0), updatedAt: at(0), completedAt: null, deletedAt: null,
@@ -82,7 +82,7 @@ check('work is scheduled around it, never over it',
   alarmPlan.blocks.filter((b) => b.kind !== 'fixed').every((b) => !fixed || !overlaps(b, fixed)));
 
 // ── the hard rules ────────────────────────────────────────────────────────
-const deadline = [item({ title: 'Due at noon', effortMinutes: 60, dueAt: at(12), priority: 5 }),
+const deadline = [item({ title: 'Due at noon', effortMinutes: 60, dueAt: at(12), priority: 4 }),
                   item({ title: 'Whenever', effortMinutes: 60 })];
 const deadlinePlan = planDay(deadline, [], { workStartHour: 9, workEndHour: 17, capacityMinutes: 480 }, TODAY);
 const dueBlock = deadlinePlan.blocks.find((b) => b.itemId === deadline[0].id);
@@ -90,7 +90,7 @@ check('a task with a deadline finishes before it',
   !dueBlock || dueBlock.end <= at(12), `${dueBlock?.end} vs ${at(12)}`);
 
 const blocked = [item({ title: 'First', effortMinutes: 30 })];
-const second = item({ title: 'Second', effortMinutes: 30, blockedBy: [blocked[0].id], priority: 5 });
+const second = item({ title: 'Second', effortMinutes: 30, blockedBy: [blocked[0].id], priority: 4 });
 const blockedPlan = planDay([...blocked, second], [], { workStartHour: 9, workEndHour: 17 }, TODAY);
 check('a blocked task is not scheduled at all',
   !blockedPlan.blocks.some((b) => b.itemId === second.id));

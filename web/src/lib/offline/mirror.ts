@@ -1,4 +1,4 @@
-import type { CustomSound, Drawing, Item, Reminder, User } from '../types';
+import type { CustomSound, Drawing, HistoryEvent, Item, Reminder, User } from '../types';
 
 /**
  * A local copy of everything the server knows.
@@ -24,6 +24,8 @@ export interface MirrorState {
   reminders: Reminder[];
   drawings: Drawing[];
   sounds: CustomSound[];
+  /** The activity log, so progress still shows — and still counts — offline. */
+  history: HistoryEvent[];
   /** When the server last confirmed this picture. */
   syncedAt: string | null;
 }
@@ -34,6 +36,7 @@ export const emptyMirror = (): MirrorState => ({
   reminders: [],
   drawings: [],
   sounds: [],
+  history: [],
   syncedAt: null,
 });
 
@@ -68,7 +71,9 @@ export async function loadMirror(): Promise<MirrorState> {
     cache = await new Promise<MirrorState>((resolve, reject) => {
       const tx = db.transaction(STORE, 'readonly');
       const request = tx.objectStore(STORE).get(KEY);
-      request.onsuccess = () => resolve((request.result as MirrorState) ?? emptyMirror());
+      // A mirror written by an older version lacks newer fields; fill them in
+      // rather than letting a missing array crash the first read.
+      request.onsuccess = () => resolve({ ...emptyMirror(), ...((request.result as MirrorState) ?? {}) });
       request.onerror = () => reject(request.error);
     });
   } catch {

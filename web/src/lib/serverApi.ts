@@ -9,6 +9,7 @@ import type {
   Drawing,
   DueReminder,
   DuplicateGroup,
+  HistoryResponse,
   Item,
   Overview,
   Reminder,
@@ -235,6 +236,10 @@ export const api = {
       '/brain/schedule',
       { effortMinutes, days },
     ).then((d) => d.slots),
+  /** The activity log the progress engine derives XP, levels and streaks from. */
+  history: (days = 400) => get<HistoryResponse>(`/brain/history?days=${days}`),
+  logFocus: (input: { itemId?: string | null; minutes: number; finished: boolean }) =>
+    post<{ ok: boolean }>('/brain/focus', input),
   search: (q: string) =>
     get<{ results: Array<{ id: string; title: string; icon: string; color: string; parentId: string | null; status: string; dueAt: string | null; tags: string[]; snippet: string }> }>(
       `/brain/search?q=${encodeURIComponent(q)}`,

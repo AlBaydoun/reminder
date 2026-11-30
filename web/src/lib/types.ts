@@ -306,3 +306,35 @@ export interface TargetRef {
   query?: string;
   useLast?: boolean;
 }
+
+// ── Progress ────────────────────────────────────────────────────────────────
+
+/**
+ * One thing that happened, as the activity log recorded it.
+ *
+ * Progress is derived from this log rather than stored beside it, so XP,
+ * levels and streaks can never disagree with what was actually done — and a
+ * recurring task, which overwrites its own `completedAt` every time, still
+ * counts once per occurrence.
+ */
+export type HistoryKind = 'completed' | 'recurred' | 'reopened' | 'focus';
+
+export interface HistoryEvent {
+  kind: HistoryKind;
+  at: string;
+  itemId: string | null;
+  title: string;
+  icon: string;
+  effortMinutes: number;
+  priority: number;
+  energy: number;
+  /** Focus sessions only. */
+  minutes?: number;
+  finished?: boolean;
+}
+
+export interface HistoryResponse {
+  events: HistoryEvent[];
+  timeZone: string;
+  serverTime: string;
+}

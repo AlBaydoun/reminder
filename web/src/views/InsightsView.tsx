@@ -1,10 +1,12 @@
 import { motion } from 'framer-motion';
 import { Activity, AlertTriangle, Copy, GitBranch, Info, Merge } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { EmptyState } from '../components/ui';
 import { api } from '../lib/api';
 import type { DuplicateGroup } from '../lib/types';
 import { useData } from '../store/data';
+import { recentDays } from '../lib/progress';
+import { useProgress } from '../store/progress';
 import { useTranslation, useUi } from '../store/ui';
 
 const SEVERITY_ICON = {
@@ -27,7 +29,10 @@ export function InsightsView() {
   }, [items.length]);
 
   const insights = overview?.insights ?? [];
-  const streak = overview?.streak;
+  // The progress engine's streak, so this matches Today and Progress exactly.
+  const progress = useProgress((s) => s.progress);
+  const timeZone = useProgress((s) => s.timeZone);
+  const last30 = useMemo(() => (progress ? recentDays(progress, 30, timeZone) : []), [progress, timeZone]);
   const cycles = overview?.dependencies.cycles ?? [];
   const titleFor = (id: string) => items.find((i) => i.id === id)?.title ?? id.slice(0, 6);
 
@@ -82,21 +87,21 @@ export function InsightsView() {
         </div>
       )}
 
-      {streak && (
+      {progress && (
         <section className="panel glass">
           <header className="panel__head">
             <Activity size={17} />
-            <h2>{dict.today.streak.replace('{n}', String(streak.current))}</h2>
+            <h2>{dict.today.streak.replace('{n}', String(progress.streak.current))}</h2>
           </header>
-          <div className="streak-grid" role="img" aria-label={dict.today.completedToday.replace('{n}', String(streak.completedToday))}>
-            {streak.last30.map((day) => (
+          <div className="streak-grid" role="img" aria-label={dict.today.completedToday.replace('{n}', String(progress.today.completed))}>
+            {last30.map((day) => (
               <span
                 key={day.date}
-                className="streak-cell"
-                title={`${day.date}: ${day.count}`}
+                className={`streak-cell ${day.frozen ? 'is-frozen' : ''}`}
+                title={`${day.date}: ${day.completed}`}
                 style={{
-                  opacity: day.count === 0 ? 0.14 : Math.min(1, 0.35 + day.count * 0.18),
-                  background: day.count === 0 ? 'var(--text-faint)' : 'var(--ok)',
+                  opacity: day.completed === 0 && !day.frozen ? 0.14 : Math.min(1, 0.35 + day.completed * 0.18),
+                  background: day.frozen ? 'var(--accent)' : day.completed === 0 ? 'var(--text-faint)' : 'var(--ok)',
                 }}
               />
             ))}

@@ -26,6 +26,8 @@ interface FocusSessionState {
   resume(): void;
   extend(minutes: number): void;
   stop(): void;
+  /** The task got done mid-session: that is a success, not an abandonment. */
+  completeEarly(): void;
   markFinished(title: string): void;
   elapsed(now?: number): number;
 }
@@ -85,6 +87,23 @@ function notifyComplete(title: string, body: string) {
     });
 }
 
+/**
+ * Tell the log, and the progress engine, that a session ended.
+ *
+ * Both, because they answer different questions: the log is the durable
+ * record the server keeps, and the engine is what pays out XP this instant.
+ */
+function recordSession(itemId: string, minutes: number, finished: boolean) {
+  const rounded = Math.max(1, Math.round(minutes));
+  void import('../lib/api').then(({ api }) =>
+    api.logFocus({ itemId, minutes: rounded, finished }).catch(() => undefined),
+  );
+  void Promise.all([import('./progress'), import('./data')]).then(([{ useProgress }, { useData }]) => {
+    const item = useData.getState().items.find((i) => i.id === itemId) ?? null;
+    useProgress.getState().noteFocus(rounded, finished, item);
+  });
+}
+
 export const useFocusSession = create<FocusSessionState>((set, get) => ({
   itemId: null,
   totalMs: 25 * 60_000,
@@ -129,6 +148,22 @@ export const useFocusSession = create<FocusSessionState>((set, get) => ({
   },
 
   stop() {
+    // Leaving a session early is recorded honestly: it earns nothing, and the
+    // garden shows a crystal that did not finish growing. Under a minute is
+    // treated as a mis-tap rather than a session.
+    const { itemId, finished } = get();
+    const elapsedMs = get().elapsed();
+    if (itemId && !finished && elapsedMs >= 60_000) recordSession(itemId, elapsedMs / 60_000, false);
+    set({ itemId: null, accumulatedMs: 0, startedAt: null, finished: false });
+    persist(get());
+  },
+
+  completeEarly() {
+    const { itemId, finished } = get();
+    const elapsedMs = get().elapsed();
+    // Recorded as finished, for the time actually spent. Logging it through
+    // `stop()` would have counted finishing early as giving up.
+    if (itemId && !finished) recordSession(itemId, elapsedMs / 60_000, true);
     set({ itemId: null, accumulatedMs: 0, startedAt: null, finished: false });
     persist(get());
   },
@@ -137,6 +172,8 @@ export const useFocusSession = create<FocusSessionState>((set, get) => ({
     if (get().finished) return;
     set({ finished: true });
     persist(get());
+    const { itemId, totalMs } = get();
+    if (itemId) recordSession(itemId, totalMs / 60_000, true);
 
     const ui = useUi.getState();
     playSound('builtin:harp', { volume: 0.85, loop: false });

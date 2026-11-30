@@ -143,7 +143,7 @@ export function FocusOverlay() {
               className="btn btn-primary"
               onClick={async () => {
                 await toggleComplete(item.id, true);
-                session.stop();
+                session.completeEarly();
               }}
             >
               <Check size={16} />

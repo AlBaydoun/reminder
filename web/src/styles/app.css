@@ -2512,3 +2512,123 @@
 .plan-leftover__item:hover {
   background: color-mix(in srgb, var(--fg, #eef1ff) 8%, transparent);
 }
+
+/* ══ Progress ══════════════════════════════════════════════════════════════ */
+
+/* Tier glyphs: slow, ambient, and still under reduced motion. */
+.tier-glyph { flex: none; overflow: visible; }
+.tier-glyph.is-animated .tier-glyph__spin { transform-origin: 32px 32px; animation: glyph-spin 14s linear infinite; }
+.tier-glyph.is-animated .tier-glyph__spin-slow { transform-origin: 32px 32px; animation: glyph-spin 28s linear infinite; }
+.tier-glyph.is-animated .tier-glyph__pulse { transform-origin: center; transform-box: fill-box; animation: glyph-pulse 2.8s ease-in-out infinite; }
+.tier-glyph.is-animated .tier-glyph__flicker { transform-origin: 32px 52px; animation: glyph-flicker 1.8s ease-in-out infinite; }
+.tier-glyph.is-animated .tier-glyph__halo { transform-origin: 32px 32px; animation: glyph-breathe 4.2s ease-in-out infinite; }
+.tier-glyph.is-animated .tier-glyph__ring { transform-origin: 32px 32px; animation: glyph-ring 2.4s ease-out infinite; }
+.tier-glyph.is-animated .tier-glyph__drift { transform-origin: 32px 32px; animation: glyph-drift 9s ease-in-out infinite; }
+@keyframes glyph-spin { to { transform: rotate(360deg); } }
+@keyframes glyph-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes glyph-flicker { 0%, 100% { transform: scaleY(1) skewX(0); } 30% { transform: scaleY(1.06) skewX(-2deg); } 60% { transform: scaleY(0.96) skewX(2deg); } }
+@keyframes glyph-breathe { 0%, 100% { opacity: 0.75; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes glyph-ring { from { transform: scale(0.7); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes glyph-drift { 0%, 100% { transform: rotate(0) translate(0, 0); } 50% { transform: rotate(8deg) translate(1px, -1px); } }
+
+/* Medals */
+.medal { position: relative; display: grid; place-items: center; flex: none; }
+.medal__ring { position: absolute; inset: 0; overflow: visible; }
+.medal__track { fill: none; stroke: color-mix(in srgb, var(--text) 10%, transparent); stroke-width: 3; }
+.medal__fill { fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 0.6s var(--ease-spring, ease-out); }
+.medal__face {
+  display: grid; place-items: center;
+  width: 78%; height: 78%; border-radius: 50%;
+  color: var(--text-faint);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.medal.is-unlocked .medal__face { color: #1a1430; }
+.medal--bronze { --medal: #e3a26a; --medal-2: #b8693a; }
+.medal--silver { --medal: #e6ecff; --medal-2: #9aa6c9; }
+.medal--gold { --medal: #ffe27a; --medal-2: #f0a51e; }
+.medal .medal__fill { stroke: var(--medal); }
+.medal.is-unlocked .medal__face {
+  background: radial-gradient(circle at 35% 30%, #fff 0%, var(--medal) 45%, var(--medal-2) 100%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--medal) 45%, transparent), inset 0 -3px 6px rgba(0, 0, 0, 0.18);
+}
+.medal.is-locked .medal__fill { stroke: color-mix(in srgb, var(--medal) 70%, var(--text-faint)); }
+
+/* The HUD on Today */
+.progress-hud {
+  display: flex; align-items: center; gap: 18px;
+  width: 100%; margin: 0 0 18px; padding: 12px 16px;
+  border-radius: var(--radius-lg); border: 1px solid var(--stroke);
+  color: inherit; font: inherit; text-align: start; cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease;
+}
+.progress-hud:active { transform: scale(0.99); }
+@media (hover: hover) and (pointer: fine) {
+  .progress-hud:hover { border-color: var(--stroke-strong, var(--stroke)); }
+}
+.progress-hud__level { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.progress-hud__level-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.progress-hud__level-text strong { font-size: 14px; }
+.progress-hud__bar { display: block; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.progress-hud__bar-fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.progress-hud__sub { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress-hud__streak { display: inline-flex; align-items: center; gap: 5px; color: var(--text-faint); font-size: 18px; }
+.progress-hud__streak.is-lit { color: #ff9a3c; }
+.progress-hud__streak.is-lit .progress-hud__flame { filter: drop-shadow(0 0 6px rgba(255, 140, 50, 0.65)); animation: flame-lick 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes flame-lick { 0%, 100% { transform: scale(1) rotate(0); } 40% { transform: scale(1.08, 1.12) rotate(-3deg); } 70% { transform: scale(0.97, 1.03) rotate(2deg); } }
+.progress-hud__freeze { display: inline-flex; align-items: center; gap: 2px; padding: 1px 6px; border-radius: 999px; font-size: 11px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.progress-hud__goal { position: relative; display: grid; place-items: center; flex: none; }
+.progress-hud__goal svg { display: block; }
+.progress-hud__ring-track { fill: none; stroke: color-mix(in srgb, var(--text) 10%, transparent); stroke-width: 4; }
+.progress-hud__ring { fill: none; stroke: var(--ok); stroke-width: 4; stroke-linecap: round; }
+.progress-hud__ring.is-complete { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ok) 70%, transparent)); }
+.progress-hud__goal-count { position: absolute; font-size: 10px; font-weight: 600; }
+@media (max-width: 520px) {
+  .progress-hud { gap: 12px; padding: 10px 12px; }
+  .progress-hud__sub { display: none; }
+}
+
+/* The progress view */
+.progress-hero {
+  display: flex; align-items: center; gap: 28px;
+  padding: 28px; border-radius: var(--radius-xl, 28px); border: 1px solid var(--stroke);
+  margin-bottom: 18px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 60%),
+    radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%),
+    var(--bg-raised);
+}
+.progress-hero__glyph { flex: none; filter: drop-shadow(0 8px 30px color-mix(in srgb, var(--accent-2) 40%, transparent)); }
+.progress-hero__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.progress-hero__tier { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.progress-hero__level { margin: 0; font-size: clamp(30px, 5vw, 44px); line-height: 1; }
+.progress-hero__bar { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; }
+.progress-hero__bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3)); }
+.progress-hero__next { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; }
+@media (max-width: 560px) {
+  .progress-hero { flex-direction: column; text-align: center; gap: 12px; padding: 22px 18px; }
+  .progress-hero__next { justify-content: center; }
+}
+
+.progress-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 26px;
+}
+.progress-stat { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: var(--radius-md); border: 1px solid var(--stroke); }
+.progress-stat__value { display: inline-flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 600; }
+.progress-stat__label { font-size: 12px; }
+.progress-stat.is-lit .progress-stat__value { color: #ff9a3c; }
+
+.progress-achievements__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.progress-achievements__head h2 { margin: 0; font-size: 18px; }
+.medal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.medal-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  padding: 16px 10px; border-radius: var(--radius-md); border: 1px solid var(--stroke);
+  background: var(--bg-raised); color: inherit; font: inherit; cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.16s ease;
+}
+.medal-card:active { transform: scale(0.97); }
+.medal-card.is-selected { border-color: var(--accent); }
+.medal-card__name { font-size: 13px; font-weight: 600; }
+.medal-card__body { font-size: 11px; line-height: 1.35; }
+
+.streak-cell.is-frozen { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }

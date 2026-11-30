@@ -327,6 +327,8 @@ function callServer(server: typeof ServerApi, kind: OutboxKind, args: unknown[])
     case 'createDrawing': return server.createDrawing(args[0] as Parameters<typeof ServerApi.createDrawing>[0]);
     case 'updateDrawing': return server.updateDrawing(args[0] as string, args[1] as Record<string, unknown>);
     case 'deleteDrawing': return server.deleteDrawing(args[0] as string);
+    case 'updateProfile': return server.updateProfile(args[0] as Parameters<typeof ServerApi.updateProfile>[0]);
+    case 'logFocus': return server.logFocus(args[0] as Parameters<typeof ServerApi.logFocus>[0]);
   }
 }
 

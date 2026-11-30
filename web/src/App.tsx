@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
 import { onSynced } from './lib/offline';
+import { useProgress } from './store/progress';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AlarmOverlay } from './components/AlarmOverlay';
 import { AppShell } from './components/AppShell';
@@ -20,6 +21,7 @@ import { AlarmsView } from './views/AlarmsView';
 import { CanvasView } from './views/CanvasView';
 import { FocusView } from './views/FocusView';
 import { PlanView } from './views/PlanView';
+import { ProgressView } from './views/ProgressView';
 import { GalaxyView } from './views/GalaxyView';
 import { InsightsView } from './views/InsightsView';
 import { ListView } from './views/ListView';
@@ -46,6 +48,7 @@ function AnimatedRoutes() {
           <Route path="/galaxy" element={<GalaxyView />} />
           <Route path="/list" element={<ListView />} />
           <Route path="/plan" element={<PlanView />} />
+          <Route path="/progress" element={<ProgressView />} />
           <Route path="/focus" element={<FocusView />} />
           <Route path="/timeline" element={<TimelineView />} />
           <Route path="/alarms" element={<AlarmsView />} />
@@ -73,7 +76,11 @@ function SignedInApp() {
     startAlarms();
     // Changes made offline reach the server on their own; the workspace has to
     // be reloaded afterwards so the interface stops showing temporary ids.
-    const unsubscribe = onSynced(() => void refresh({ silent: true }));
+    void useProgress.getState().refresh();
+    const unsubscribe = onSynced(() => {
+      void refresh({ silent: true });
+      void useProgress.getState().refresh();
+    });
     return () => {
       unsubscribe();
       stopAlarms();
