@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
 import { onSynced } from './lib/offline';
 import { useProgress } from './store/progress';
+import { CelebrationLayer } from './components/game/CelebrationLayer';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AlarmOverlay } from './components/AlarmOverlay';
 import { AppShell } from './components/AppShell';
@@ -102,6 +103,7 @@ function SignedInApp() {
       <ItemDetail />
       <CommandPalette />
       <VoicePanel />
+      <CelebrationLayer />
     </BrowserRouter>
   );
 }

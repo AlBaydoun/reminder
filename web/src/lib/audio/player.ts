@@ -157,7 +157,9 @@ export function playSound(
 }
 
 /** Short confirmation blips used by the UI itself, independent of alarms. */
-export function playCue(kind: 'success' | 'error' | 'tick' | 'listen') {
+export type CueKind = 'success' | 'error' | 'tick' | 'listen' | 'complete' | 'achievement' | 'levelup' | 'goal';
+
+export function playCue(kind: CueKind) {
   const ctx = audioContext();
   if (!ctx || !master || ctx.state !== 'running') return;
   const now = ctx.currentTime;
@@ -178,7 +180,20 @@ export function playCue(kind: 'success' | 'error' | 'tick' | 'listen') {
     osc.stop(start + duration + 0.02);
   };
 
-  if (kind === 'success') {
+  // The celebration cues climb in size with the moment: a single bright pluck
+  // for any task, a short arpeggio for a goal or an achievement, and a full
+  // rising chord for a level. Same timbre throughout, so they read as one family.
+  if (kind === 'complete') {
+    beep(1046.5, now, 0.09); // C6
+    beep(1568, now + 0.045, 0.12); // G6
+  } else if (kind === 'goal') {
+    [784, 988, 1175, 1568].forEach((f, i) => beep(f, now + i * 0.06, 0.16));
+  } else if (kind === 'achievement') {
+    [880, 1109, 1319, 1760].forEach((f, i) => beep(f, now + i * 0.07, 0.22, i === 3 ? 'triangle' : 'sine'));
+  } else if (kind === 'levelup') {
+    [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => beep(f, now + i * 0.075, 0.32, i % 2 ? 'triangle' : 'sine'));
+    beep(2093, now + 0.5, 0.6, 'sine');
+  } else if (kind === 'success') {
     beep(660, now);
     beep(990, now + 0.07);
   } else if (kind === 'error') {
@@ -188,7 +203,7 @@ export function playCue(kind: 'success' | 'error' | 'tick' | 'listen') {
   } else {
     beep(1320, now, 0.03);
   }
-  window.setTimeout(() => gain.disconnect(), 500);
+  window.setTimeout(() => gain.disconnect(), kind === 'levelup' ? 1400 : 700);
 }
 
 /**
