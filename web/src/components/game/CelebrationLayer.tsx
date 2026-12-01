@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { playCue, vibrate } from '../../lib/audio/player';
 import { burst, recentPointer, shower } from '../../lib/particles';
 import { type Celebration, useProgress } from '../../store/progress';
+import { useStories } from '../../store/stories';
 import { useTranslation } from '../../store/ui';
 import { Medal } from './Medal';
 import { TierGlyph } from './TierGlyph';
@@ -61,8 +62,11 @@ export function CelebrationLayer() {
     }
   }, [celebrations, dismiss]);
 
-  // Cards play one at a time, in the order they were earned.
-  const card = celebrations.find((c): c is Card => c.kind !== 'xp');
+  // Cards play one at a time, in the order they were earned — and wait while
+  // the introduction or a recap is on screen, so a medal never lands on top
+  // of a story. They stay queued and play when it closes.
+  const storyOpen = useStories((s) => s.onboarding || s.recap !== null);
+  const card = storyOpen ? undefined : celebrations.find((c): c is Card => c.kind !== 'xp');
 
   return (
     <>

@@ -23,6 +23,12 @@ export interface UserSettings {
   notificationsAsked?: boolean;
   interfaceFont?: string;
   canvasFont?: string;
+  /** Things finished a day that make it a good day, for the goal ring. */
+  dailyGoal?: number;
+  /** When the introduction was finished or skipped, so it shows once per account. */
+  onboardedAt?: string;
+  /** The last day of the most recent weekly recap watched (YYYY-MM-DD). */
+  recapSeen?: string;
   [key: string]: unknown;
 }
 

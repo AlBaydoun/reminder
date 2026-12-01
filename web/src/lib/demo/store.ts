@@ -212,6 +212,17 @@ export function seedState(): DemoState {
       dueAt: at(1, 14), priority: 4, effortMinutes: 120, energy: 5 }),
     item({ id: newId(), title: 'Book the meeting room', icon: '🗓️', parentId: work, position: 1,
       dueAt: at(1, 9), effortMinutes: 5 }),
+    // Already done, so the history below has real things in it.
+    item({ id: newId(), title: 'Draft the agenda', icon: '📝', parentId: work, position: 2,
+      effortMinutes: 30, status: 'done', completedAt: at(-1, 10) }),
+    item({ id: newId(), title: 'Reply to the supplier', icon: '✉️', parentId: work, position: 3,
+      effortMinutes: 15, status: 'done', completedAt: at(-2, 9) }),
+    item({ id: newId(), title: 'Update the roadmap', icon: '🗺️', parentId: work, position: 4,
+      effortMinutes: 60, priority: 3, energy: 4, status: 'done', completedAt: at(-3, 11) }),
+    item({ id: newId(), title: 'Take out the recycling', icon: '♻️', parentId: home, position: 3,
+      effortMinutes: 10, status: 'done', completedAt: at(-1, 19) }),
+    item({ id: newId(), title: 'Pay the electricity bill', icon: '🧾', parentId: home, position: 4,
+      effortMinutes: 10, priority: 3, status: 'done', completedAt: at(-4, 9) }),
 
     // No children — so these rows *are* the to-do items.
     item({ id: newId(), title: 'Clean the kitchen', icon: '🧽', color: '#3ddc97', position: 3, effortMinutes: 30 }),
@@ -289,19 +300,50 @@ export function seedState(): DemoState {
     },
   ];
 
-  // A short completion history so the streak and insight panels have shape.
+  // Three weeks of history, so a first visit already has a level, a streak, a
+  // garden with crystals in it and a week worth recapping. It is made of the
+  // workspace's own tasks, with a shape a real week has: busy mid-week
+  // mornings, a quiet weekend, a day off, and a couple of abandoned sessions.
   const activity: DemoActivity[] = [];
-  for (let day = 1; day <= 6; day++) {
-    const count = day % 4 === 0 ? 0 : 1 + (day % 3);
+  const byTitle = (title: string) => items.find((i) => i.title === title)!.id;
+  const finished = [
+    'Draft the agenda', 'Reply to the supplier', 'Update the roadmap', 'Take out the recycling',
+    'Pay the electricity bill', 'Wash it', 'Book the meeting room', 'Clean the kitchen',
+  ].map(byTitle);
+  const plants = byTitle('Water the plants');
+  const perDay = [3, 2, 4, 0, 1, 3, 2, 2, 5, 3, 1, 0, 2, 4, 3, 4, 2, 5, 1, 2, 3]; // 21 days ago → yesterday
+  const hours = [9, 10, 9, 14, 11, 16, 9];
+  let pick = 0;
+  perDay.forEach((count, index) => {
+    const daysAgo = perDay.length - index;
     for (let n = 0; n < count; n++) {
       activity.push({
         id: newId(),
         kind: 'item.completed',
-        itemId: null,
-        createdAt: at(-day, 10 + n),
+        itemId: finished[pick++ % finished.length],
+        createdAt: at(-daysAgo, hours[(index + n) % hours.length], 10 + n * 7),
       });
     }
+    const weekday = new Date(at(-daysAgo, 8)).getDay();
+    if (weekday === 1 || weekday === 4) {
+      activity.push({ id: newId(), kind: 'item.recurred', itemId: plants, createdAt: at(-daysAgo, 8, 5) });
+    }
+  });
+  const sessions: Array<[number, number, number, boolean]> = [
+    // days ago, hour, minutes, kept to the end
+    [20, 10, 25, true], [18, 15, 40, true], [16, 11, 12, false], [13, 10, 50, true],
+    [11, 14, 25, true], [9, 10, 45, true], [6, 16, 8, false], [4, 10, 30, true], [2, 11, 55, true],
+  ];
+  for (const [daysAgo, hour, minutes, kept] of sessions) {
+    activity.push({
+      id: newId(),
+      kind: 'focus.session',
+      itemId: byTitle('Update the roadmap'),
+      createdAt: at(-daysAgo, hour, 30),
+      payload: { minutes, finished: kept },
+    });
   }
+  activity.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
   return {
     user: {

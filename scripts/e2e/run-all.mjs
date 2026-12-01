@@ -1,8 +1,11 @@
 /**
  * Every browser test, one after another, against a running server.
  *
- *   npm run build && npm start        # in one terminal
- *   npm run e2e                       # in another
+ *   npm run build && SIGNUP_LIMIT_PER_HOUR=500 npm start   # in one terminal
+ *   npm run e2e                                           # in another
+ *
+ * Each suite signs up a fresh account, so a server on the default limit of
+ * ten sign-ups an hour turns them away after a run or two.
  */
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';

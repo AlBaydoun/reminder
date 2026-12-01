@@ -131,6 +131,11 @@ check('finishing before seven unlocks the early bird',
 check('and the unlock is dated by the event that earned it',
   early.achievements.find((a) => a.id === 'earlyBird')?.unlockedAt === '2026-09-15T05:30:00.000Z');
 
+const smallHours = computeProgress([ev('completed', '2026-09-15T00:17:00.000Z')], { now: NOW });
+check('half past midnight is a night owl, not an early bird',
+  smallHours.achievements.find((a) => a.id === 'nightOwl')?.unlocked === true &&
+  smallHours.achievements.find((a) => a.id === 'earlyBird')?.unlocked === false);
+
 const locked = computeProgress([ev('completed', day(0))], { now: NOW });
 const ten = locked.achievements.find((a) => a.id === 'tenDown');
 check('locked achievements show how close you are', ten?.unlocked === false && Math.abs((ten?.progress ?? 0) - 0.1) < 1e-9,

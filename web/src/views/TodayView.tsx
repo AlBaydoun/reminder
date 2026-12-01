@@ -7,6 +7,7 @@ import { EmptyState, ProgressRing } from '../components/ui';
 import { formatWhen, isOverdue } from '../lib/format';
 import { colorFromString } from '../lib/text';
 import { ProgressHud } from '../components/game/ProgressHud';
+import { RecapPrompt } from '../components/game/RecapPrompt';
 import { useAuth } from '../store/auth';
 import { itemPath, useData } from '../store/data';
 import { useTranslation, useUi } from '../store/ui';
@@ -140,6 +141,7 @@ export function TodayView() {
       {/* Level, streak and goal — one source for the streak, so the number
           here always matches the one on the progress screen. */}
       <ProgressHud />
+      <RecapPrompt />
 
       <QuickAdd />
 

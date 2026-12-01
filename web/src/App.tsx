@@ -3,6 +3,9 @@ import { useEffect } from 'react';
 import { onSynced } from './lib/offline';
 import { useProgress } from './store/progress';
 import { CelebrationLayer } from './components/game/CelebrationLayer';
+import { Onboarding } from './components/Onboarding';
+import { RecapStories } from './components/RecapStories';
+import { useStories } from './store/stories';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AlarmOverlay } from './components/AlarmOverlay';
 import { AppShell } from './components/AppShell';
@@ -74,6 +77,18 @@ function SignedInApp() {
   const startAlarms = useAlarms((s) => s.start);
   const stopAlarms = useAlarms((s) => s.stop);
   const loaded = useData((s) => s.loaded);
+  const onboardedAt = useAuth((s) => s.user?.settings.onboardedAt);
+  const dailyGoal = useAuth((s) => s.user?.settings.dailyGoal);
+
+  // The introduction, once per account — so it follows the person to a new
+  // device as already seen, rather than greeting them again.
+  useEffect(() => {
+    if (loaded && !onboardedAt) useStories.getState().openOnboarding();
+  }, [loaded, onboardedAt]);
+
+  useEffect(() => {
+    if (typeof dailyGoal === 'number' && dailyGoal > 0) useProgress.getState().setDailyGoal(dailyGoal);
+  }, [dailyGoal]);
 
   useEffect(() => {
     void refresh();
@@ -108,6 +123,8 @@ function SignedInApp() {
       <CommandPalette />
       <VoicePanel />
       <CelebrationLayer />
+      <Onboarding />
+      <RecapStories />
     </BrowserRouter>
   );
 }

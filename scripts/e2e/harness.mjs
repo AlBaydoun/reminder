@@ -50,8 +50,11 @@ export function checker() {
   return { check, failures: () => failed };
 }
 
-/** A fresh account, so every run starts from a known state. */
-export async function signUp(page, prefix = 'e2e') {
+/**
+ * A fresh account, so every run starts from a known state. A new account is
+ * greeted by the introduction; it is skipped unless a test is about it.
+ */
+export async function signUp(page, prefix = 'e2e', { keepIntro = false } = {}) {
   const email = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.com`;
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(2000);
@@ -65,6 +68,13 @@ export async function signUp(page, prefix = 'e2e') {
   await page.getByRole('button', { name: /create|sign up|continue|register/i }).first().click();
   await page.waitForSelector('.app-shell, .topbar, .tabbar', { timeout: 20000 });
   await page.waitForTimeout(2500);
+  if (!keepIntro) {
+    const skip = page.locator('.onboarding__skip');
+    if (await skip.count()) {
+      await skip.click();
+      await page.waitForTimeout(600);
+    }
+  }
   return email;
 }
 

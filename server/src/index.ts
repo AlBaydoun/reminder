@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CORS_ORIGINS, IS_PROD, NATIVE_ORIGINS, PORT } from './config.js';
+import { CORS_ORIGINS, IS_PROD, NATIVE_ORIGINS, PORT, SIGNUP_LIMIT_PER_HOUR } from './config.js';
 import { db, nowIso } from './db.js';
 import { sendError } from './lib/http.js';
 import { authRouter } from './routes/auth.js';
@@ -55,7 +55,7 @@ app.use(
 );
 app.use(
   '/api/auth/signup',
-  rateLimit({ windowMs: 60 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false }),
+  rateLimit({ windowMs: 60 * 60_000, limit: SIGNUP_LIMIT_PER_HOUR, standardHeaders: true, legacyHeaders: false }),
 );
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: true, legacyHeaders: false }));
 

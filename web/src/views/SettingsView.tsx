@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Type,
   Save,
+  Sparkles,
   Trash2,
   Upload,
   User,
@@ -25,6 +26,8 @@ import { LOCALES } from '../i18n';
 import type { BackupRecord, Locale } from '../lib/types';
 import { useAuth } from '../store/auth';
 import { useData } from '../store/data';
+import { useProgress } from '../store/progress';
+import { useStories } from '../store/stories';
 import { useTranslation, useUi, type MotionLevel } from '../store/ui';
 
 export function SettingsView() {
@@ -219,6 +222,25 @@ export function SettingsView() {
           />
           <p className="faint">{dict.settings.capacityHint}</p>
         </div>
+
+        <div className="field">
+          <label>{dict.onboarding.goal}</label>
+          <Segmented
+            ariaLabel={dict.onboarding.goal}
+            value={String(user?.settings.dailyGoal ?? 3)}
+            onChange={(next: string) => {
+              const goal = Number(next);
+              useProgress.getState().setDailyGoal(goal);
+              void saveSettings({ dailyGoal: goal });
+            }}
+            options={['1', '3', '5', '8', '12'].map((n) => ({ value: n, label: n }))}
+          />
+        </div>
+
+        <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => useStories.getState().openOnboarding()}>
+          <Sparkles size={15} />
+          {dict.onboarding.replay}
+        </button>
       </Section>
 
       <Section icon={<Save size={17} />} title={dict.voice.title}>

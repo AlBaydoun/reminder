@@ -107,8 +107,18 @@ const weekdayFormatter = (timeZone: string) => {
   }
 };
 
+/** The calendar day an instant falls on, in the given zone (YYYY-MM-DD). */
+export function dayKeyOf(at: string | Date, timeZone = 'UTC'): string {
+  return dayFormatter(timeZone).format(typeof at === 'string' ? new Date(at) : at);
+}
+
+/** The hour of the day (0–23) an instant falls on, in the given zone. */
+export function hourOf(at: string | Date, timeZone = 'UTC'): number {
+  return Number(hourFormatter(timeZone).format(typeof at === 'string' ? new Date(at) : at)) % 24;
+}
+
 /** Shift a YYYY-MM-DD key by whole days, without touching time zones again. */
-function addDays(key: string, days: number): string {
+export function addDays(key: string, days: number): string {
   const ms = Date.parse(`${key}T12:00:00Z`) + days * DAY;
   return new Date(ms).toISOString().slice(0, 10);
 }
@@ -295,8 +305,10 @@ export function computeProgress(events: HistoryEvent[], options: ProgressOptions
       if ((event.effortMinutes || 0) >= 120) unlock('deepDive', event.at);
 
       const hour = Number(toHour.format(new Date(event.at)));
-      if (hour < 7) unlock('earlyBird', event.at);
-      if (hour >= 23) unlock('nightOwl', event.at);
+      // The small hours belong to the night before: finishing something at
+      // half past midnight is staying up, not getting up early.
+      if (hour >= 4 && hour < 7) unlock('earlyBird', event.at);
+      if (hour >= 23 || hour < 4) unlock('nightOwl', event.at);
 
       // Both days of one weekend, keyed by that weekend's Saturday.
       const weekday = toWeekday.format(new Date(event.at));

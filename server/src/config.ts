@@ -20,6 +20,13 @@ export const DB_PATH = path.join(DATA_DIR, 'nexus.db');
 export const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 export const UPLOAD_LIMIT_BYTES = 12 * 1024 * 1024; // 12 MB — plenty for a custom alarm sound
 
+/**
+ * New accounts per address per hour. Ten keeps a public server from being
+ * used to mass-register; a local test server that signs up a fresh account
+ * for every browser test raises it.
+ */
+export const SIGNUP_LIMIT_PER_HOUR = Math.max(1, int(process.env.SIGNUP_LIMIT_PER_HOUR, 10));
+
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(BACKUP_DIR, { recursive: true });
 

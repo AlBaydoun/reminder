@@ -1,7 +1,7 @@
 import { Instance, Instances, OrbitControls, Stars } from '@react-three/drei';
-import { Canvas, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { gardenRadius, type Planted } from '../lib/garden';
 import { crystalColour, crystalGeometry } from './crystalGeometry';
@@ -21,6 +21,34 @@ export interface GardenSceneProps {
   onSelect(id: string | null): void;
   quality: 'full' | 'balanced';
   theme: 'dark' | 'light';
+}
+
+/**
+ * Backs the camera off until the whole island fits the frame, across as well
+ * as up and down. A fixed distance looks right on a wide screen and leaves a
+ * portrait phone looking at three crystals and no island.
+ */
+function Framing({ island }: { island: number }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const width = useThree((s) => s.size.width);
+  const height = useThree((s) => s.size.height);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const aspect = width / Math.max(1, height);
+    const vertical = THREE.MathUtils.degToRad(camera.fov) / 2;
+    const horizontal = Math.atan(Math.tan(vertical) * aspect);
+    // Seen from above at an angle the island is an ellipse: its full width
+    // across, roughly half its depth up and down.
+    const across = island / Math.tan(horizontal);
+    const upDown = (island * 0.75) / Math.tan(vertical);
+    const distance = Math.max(10, across, upDown) * 1.12;
+    const direction = new THREE.Vector3(0, 0.55, 1).normalize();
+    camera.position.copy(direction.multiplyScalar(distance));
+    camera.lookAt(0, 0.4, 0);
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, width, height, island, invalidate]);
+  return null;
 }
 
 export function GardenScene({ planted, selectedId, onSelect, quality, theme }: GardenSceneProps) {
@@ -109,12 +137,13 @@ export function GardenScene({ planted, selectedId, onSelect, quality, theme }: G
         </Instances>
       )}
 
+      <Framing island={island} />
       <OrbitControls
         enablePan={false}
         enableDamping
         dampingFactor={0.08}
         minDistance={3}
-        maxDistance={Math.max(24, radius * 3)}
+        maxDistance={Math.max(30, island * 5)}
         maxPolarAngle={Math.PI * 0.46}
         target={[0, 0.4, 0]}
       />

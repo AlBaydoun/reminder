@@ -1,13 +1,14 @@
 import { motion } from 'framer-motion';
-import { Flame, Snowflake } from 'lucide-react';
+import { Flame, Play, Snowflake } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Medal } from '../components/game/Medal';
 import { TierGlyph } from '../components/game/TierGlyph';
 import { TIERS, type Achievement } from '../lib/progress';
 import { useProgress } from '../store/progress';
+import { useStories } from '../store/stories';
+import { useTranslation } from '../store/ui';
 
 const Companion = lazy(() => import('../three/Companion').then((m) => ({ default: m.Companion })));
-import { useTranslation } from '../store/ui';
 
 /**
  * The whole picture: level, streak, totals and every achievement.
@@ -46,6 +47,12 @@ export function ProgressView() {
           <h1 className="view__title">{dict.progress.title}</h1>
           <p className="view__sub muted">{dict.progress.subtitle}</p>
         </div>
+        <button className="btn recap-open" onClick={() => useStories.getState().openRecap()}>
+          <span className="recap-open__ring" aria-hidden>
+            <Play size={12} />
+          </span>
+          {dict.recap.open}
+        </button>
       </header>
 
       <section className="progress-hero glass">

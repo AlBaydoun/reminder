@@ -143,6 +143,7 @@ npm run typecheck
 | `BACKUP_KEEP_MONTHLY` | `12` | Months retained beyond the daily window. |
 | `CORS_ORIGIN` | `http://localhost:5173` | Comma-separated. Same-origin requests are always allowed. |
 | `ALLOW_SIGNUP` | `true` | Set `false` to close registration once your account exists. |
+| `SIGNUP_LIMIT_PER_HOUR` | `10` | New accounts per address per hour. Raise it on a local server for the browser tests, which sign up a fresh account per suite. |
 | `NATIVE_ORIGINS` | *(on)* | The phone app's origins (`capacitor://localhost`, `https://localhost`) are accepted so it can sign in. Set `off` on a server with no phone clients. Plain `http://localhost` is deliberately **not** included — it is shared with every local dev server on the machine. |
 
 Build-time, for the phone app:
