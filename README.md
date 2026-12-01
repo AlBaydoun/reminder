@@ -35,6 +35,17 @@ date, a repeat rule, notes and sketches.
 | **Plans your day** | Not a ranked list — a timetable. Alarms are appointments, demanding work gets your sharpest hours (learned from when you actually finish things), and whatever will not fit is named rather than discovered at midnight. |
 | **Home-screen widget** | The next alarm, counting down, on your Android home screen — so there is no reason to open the app just to check. |
 | **Phone app** | iOS and Android builds of the same code, where alarms stop being a browser's best effort: the OS holds the schedule, so they ring with the app closed, the screen locked and after a reboot. Your own ringtones, real haptics, pencil pressure and tilt. |
+| **Levels & streaks** | Finishing real work earns XP, levels and 21 achievements, and climbs eight tiers from Spark to Galaxy. Streaks forgive a missed day with earned freezes. All of it is worked out from the server's activity log, so ticking and unticking earns nothing. |
+| **Celebrations** | A burst and a floating "+XP" where you tapped; cards for a goal met, a streak or an achievement; the whole screen for a new level. Sized to what you did, and quiet under reduced motion. |
+| **Swipe cards** | Sort a long list fast: right for today, left for tomorrow, up when it is done, down for next week. The card follows your finger and keeps your swipe's speed when you let go. Buttons and arrow keys do the same, with undo. |
+| **Focus garden** | A crystal grows inside the focus timer as you work. Every session is planted on a floating 3D island: kept sessions as tall crystals, abandoned ones as small grey shards. |
+| **Companion** | A 3D figure in the Progress screen that changes with your tier: a spark gains embers, a comet's tail, a halo, rays and beams, then dissolves into a nebula and becomes a spiral galaxy. |
+| **Weekly recap** | Your week told as stories: what you finished against the week before, your best day, focus time, where the work went, your busiest hour, XP and new achievements. Tap to move, hold to pause, swipe down to close. |
+| **Habits** | Every repeating task gets a card: this month's hit rate as a ring, the week as seven dots (tap today's to do it), a 12-week strip, and a streak that a day early or late does not break. |
+| **Priorities** | An urgent/important grid. Drag a task to another square and only the field that changes moves: priority up or down, or the due date to today or a week out. Undo included. |
+| **Year heatmap** | Every day of the year, shaded against your own daily goal, with a tooltip per day, keyboard navigation and a table view. |
+| **Themes & icons** | Six colour themes, each contrast-checked in dark and light, plus an icon picker searchable in all three languages. |
+| **Introduction** | A five-slide swipeable tour for new accounts that ends by choosing a daily goal. It can be replayed from Settings. |
 | **Languages** | English, العربية (full RTL) and Русский — interface *and* voice grammar. |
 
 ---
@@ -53,7 +64,9 @@ client without failing the build.
 Working in the demo: voice commands, alarms with all twelve synthesized tones
 and your own uploaded sounds, the pen recognizer, the 3D Galaxy, every reasoning
 view, local snapshots and export/import. It opens on a seeded workspace with
-real dates so no panel is empty, and **Reset demo** wipes it.
+real dates and three weeks of history, so the level, the garden, the habits
+and the weekly recap all have something to show on a first visit. **Reset demo**
+wipes it.
 
 Not in the demo, and said so on the page rather than discovered by losing
 something: syncing between devices, and the nightly backup — that is a server
@@ -117,15 +130,34 @@ macOS is not possible, which is why only the Android build is verified here.
 ### Tests
 
 ```bash
-npm test              # voice parser + shape recognizer
-npm run test:nlp      # 22 utterances across the three languages
+npm test              # every suite below
+npm run test:nlp      # 25 utterances across the three languages
 npm run test:recognition
 npm run test:alarms   # the notification schedule handed to the phone's OS
 npm run test:offline  # changes made with no connection, and their replay
 npm run test:planner  # the day plan: deadlines, dependencies, capacity
+npm run test:progress # XP, levels, streaks, freezes, achievements, anti-farming
+npm run test:triage   # where each swipe sends a task, across DST and midnight
+npm run test:garden   # the garden layout: stable, no overlaps, honest
+npm run test:recap    # the weekly recap: week edges, time zones, agreement with XP
+npm run test:habits   # schedules, early/late completions, streaks, rates
+npm run test:matrix   # urgent/important: every move lands where it is dropped
 npm run test:sounds   # every alarm tone is loud, prompt and well-formed
 npm run typecheck
 ```
+
+Browser tests drive a real Chromium against a running server. Each suite signs
+up a fresh account, so raise the sign-up limit on the server you test against:
+
+```bash
+npm run build && SIGNUP_LIMIT_PER_HOUR=500 npm start   # one terminal
+npm run e2e                                           # another
+```
+
+They cover progress, celebrations, swipe cards, the garden and companion
+(checking that WebGL actually drew), the introduction and recap (including
+right-to-left), habits, the heatmap and the matrix, and themes and icons.
+Playwright is not a dependency; point `PLAYWRIGHT_PATH` at an install.
 
 ---
 
@@ -425,6 +457,45 @@ boot. Restoring always writes a safety copy first.
 
 ---
 
+### The game layer
+
+Everything in it (XP, levels, streaks, achievements, the recap, habit streaks
+and the heatmap) is **derived** from the activity log, never stored. That makes
+it hard to cheat and easy to trust:
+
+- **Tick, untick, tick** is one completion: a reopen cancels the completion
+  before it. A repeating task counts once per day however often it is ticked.
+- **Streaks** are counted in your own time zone. One freeze is earned per
+  seven days of streak (at most two), and a freeze covers a missed day.
+- **Habits** pair each completion with one scheduled occurrence, a little
+  early or late, so watering the plants on Wednesday covers Thursday. Days
+  before a habit existed are not counted as missed.
+- **The weekly recap** reads the same counted log, so its XP always equals
+  what the XP bar gained that week.
+- **The 3D** (focus crystal, garden, companion) draws only when something
+  moves, about 24–30 times a second while it does and not at all on a hidden
+  tab. It loads only on the screens that use it.
+
+### Design references
+
+The motion and visuals follow published agent skills, found with `find-skills`:
+
+- Emil Kowalski's skills: `gestures` for the swipe deck, the introduction
+  carousel and the stories (1:1 tracking, release springs that keep the
+  swipe's speed, commit on distance *or* speed); `choreograph` for staggers
+  and story sequences; `animate` for deciding what moves at all. Things seen
+  dozens of times a day barely move; rare moments get the delight.
+- `dataviz` for the heatmap: one hue, a ramp validated for each theme, tooltips
+  on focus as well as hover, and a table view.
+- `cloudai-x/threejs-skills` for the 3D performance rules: on-demand frames,
+  instancing, lazy loading.
+
+The features themselves borrow the best idea from each of the well-known apps
+in this space, implemented from scratch: levels and karma (Todoist), the
+satisfying tick (Things), habits, the heatmap and the Eisenhower matrix
+(TickTick), a visual day plan (Structured), RPG progression (Habitica), a
+companion that grows (Finch), and growing something while you focus (Forest).
+
 ## Layout
 
 ```
@@ -466,12 +537,23 @@ web/
         shell.ts           haptics, safe areas, status bar, splash
         endpoint.ts        which server the phone app talks to
         widget.ts          pushes the next alarm to the home screen
-    store/                 auth, data, ui, alarms, voice, focusSession
-    three/                 galaxy scene, nebula shader
-    views/                 today, galaxy, list, focus, timeline,
+    store/                 auth, data, ui, alarms, voice, focusSession,
+                           progress (XP and celebrations), stories
+    three/                 galaxy, nebula, focus crystal, garden, companion
+    components/game/       HUD, medals, tier emblems, celebrations, heatmap,
+                           recap prompt, count-up numbers
+    views/                 today, plan, cards, progress, garden, habits,
+                           priorities, galaxy, list, focus, timeline,
                            alarms, draw, insights, settings, trash
     i18n/                  en, ar, ru
     lib/
+      progress.ts          XP, levels, tiers, streaks, achievements — all derived
+      recap.ts             the weekly story, from the same counted log
+      habits.ts            schedules, occurrences and honest streaks
+      matrix.ts            urgent/important, and what a move changes
+      triage.ts            where each swipe sends a task
+      garden.ts            where each focus session's crystal grows
+      icons.ts             the icon set, searchable in three languages
       api.ts               picks the backend at build time
       serverApi.ts         talks to the Node server
       demo/                the whole backend, in the browser (Pages build)
@@ -479,12 +561,19 @@ assets/alarm-tones/        the twelve tones, rendered once, copied per platform
 web/android/               Android project — manifest, ringtone plugin, icons
 web/ios/                   iOS project — Info.plist, sound-import plugin, icons
 scripts/
-  nlp-check.ts             22 utterances, 3 languages
+  nlp-check.ts             25 utterances, 3 languages
   recognition-check.ts     12 shapes with simulated hand jitter
   handwriting-check.ts     10 handwritten phrases, 90% character-accuracy floor
   native-alarm-check.ts    notification ids: uniqueness, cancel coverage, pruning
   offline-check.ts         queued changes replay in order with the right ids
   planner-check.ts         the day plan's invariants, not its aesthetics
+  progress-check.ts        the game's rules, and that they cannot be farmed
+  triage-check.ts          swipe destinations across midnight and DST
+  garden-check.ts          crystal layout: stable, spaced, honest
+  recap-check.ts           week edges, time zones, agreement with XP
+  habits-check.ts          early/late completions and fair streaks
+  matrix-check.ts          all sixteen quadrant moves land where sent
+  e2e/                     browser suites against a running server
   inject-sw-assets.mjs     tells the service worker what to precache
   render-alarm-sounds.mjs  renders the synth to WAV for the phone builds
   install-alarm-sounds.mjs copies the tones into each platform project
