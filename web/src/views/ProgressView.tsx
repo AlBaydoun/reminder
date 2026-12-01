@@ -4,6 +4,7 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import { Medal } from '../components/game/Medal';
 import { TierGlyph } from '../components/game/TierGlyph';
 import { YearHeatmap } from '../components/game/YearHeatmap';
+import { BossShelf } from '../components/game/BossCard';
 import { TIERS, type Achievement } from '../lib/progress';
 import { useProgress } from '../store/progress';
 import { useStories } from '../store/stories';
@@ -112,6 +113,8 @@ export function ProgressView() {
       </section>
 
       <YearHeatmap progress={progress} timeZone={timeZone} />
+
+      <BossShelf />
 
       <section className="progress-achievements">
         <header className="progress-achievements__head">

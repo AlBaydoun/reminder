@@ -8,6 +8,7 @@ import { useStories } from '../../store/stories';
 import { useTranslation } from '../../store/ui';
 import { Medal } from './Medal';
 import { QuestIcon } from './QuestIcon';
+import { BossArt } from './BossArt';
 import { TierGlyph } from './TierGlyph';
 
 /**
@@ -110,10 +111,11 @@ function CardToast({ card, onDone }: { card: Card; onDone(): void }) {
     // Sound and burst once, even under StrictMode's double mount.
     if (!fired.current) {
       fired.current = true;
-      playCue(card.kind === 'achievement' || card.kind === 'sweep' ? 'achievement' : 'goal');
-      vibrate(card.kind === 'achievement' || card.kind === 'sweep' ? 240 : 120);
+      const big = card.kind === 'achievement' || card.kind === 'sweep' || card.kind === 'boss';
+      playCue(big ? 'achievement' : 'goal');
+      vibrate(big ? 240 : 120);
       // All three quests in a day is rare enough to earn the whole screen's confetti.
-      if (card.kind === 'sweep' && !reduced) window.setTimeout(() => shower(), 200);
+      if ((card.kind === 'sweep' || card.kind === 'boss') && !reduced) window.setTimeout(() => shower(), 200);
       // The burst lands with the card's arrival, from where the card sits.
       window.setTimeout(() => burst(window.innerWidth / 2, 92, { count: 28, power: 520, angle: Math.PI / 2, spread: Math.PI * 1.4 }), 180);
     }
@@ -147,6 +149,11 @@ function CardToast({ card, onDone }: { card: Card; onDone(): void }) {
     eyebrow = dict.quests.complete;
     title = dict.quests.names[card.questId];
     body = dict.quests.reward.replace('{n}', String(card.xp));
+  } else if (card.kind === 'boss') {
+    icon = <span className="celebration-card__icon is-boss"><BossArt boss={card.boss} size={56} state="defeated" /></span>;
+    eyebrow = dict.boss.title;
+    title = dict.boss.celebrate;
+    body = dict.boss.celebrateBody.replace('{name}', dict.boss.names[card.boss]);
   } else if (card.kind === 'sweep') {
     icon = <span className="celebration-card__icon is-sweep"><Sparkles size={28} /></span>;
     eyebrow = dict.quests.title;

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { api } from '../lib/api';
 import { computeProgress, diffProgress, type Achievement, type Progress } from '../lib/progress';
 import { QUEST_XP, SWEEP_XP, type QuestId } from '../lib/quests';
+import { weeklyBoss, type BossKey } from '../lib/boss';
 import type { HistoryEvent, Item } from '../lib/types';
 
 /**
@@ -21,7 +22,8 @@ export type Celebration =
   | { id: string; kind: 'goal'; goal: number }
   | { id: string; kind: 'streak'; days: number }
   | { id: string; kind: 'quest'; questId: QuestId; xp: number }
-  | { id: string; kind: 'sweep'; xp: number };
+  | { id: string; kind: 'sweep'; xp: number }
+  | { id: string; kind: 'boss'; boss: BossKey };
 
 const SEEN_KEY = 'nexus.seenAchievements';
 const GOAL_KEY = 'nexus.goalCelebrated';
@@ -48,6 +50,14 @@ function questCards(diff: ReturnType<typeof diffProgress>): Celebration[] {
   const cards: Celebration[] = diff.newQuests.map((q) => ({ id: nextId(), kind: 'quest' as const, questId: q.id, xp: QUEST_XP }));
   if (diff.swept) cards.push({ id: nextId(), kind: 'sweep', xp: SWEEP_XP });
   return cards;
+}
+
+/** The week's boss falling to this very completion. */
+function bossCards(before: Progress, after: Progress, state: { timeZone: string; dailyGoal: number }): Celebration[] {
+  const options = { timeZone: state.timeZone, dailyGoal: state.dailyGoal };
+  const was = weeklyBoss(before, options);
+  const now = weeklyBoss(after, options);
+  return now.defeated && !(was.defeated && was.from === now.from) ? [{ id: nextId(), kind: 'boss', boss: now.key }] : [];
 }
 
 /**
@@ -207,7 +217,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
       queue.push({ id: nextId(), kind: 'streak', days: progress.streak.current });
     }
 
-    queue.push(...questCards(diff), ...achievementCards(diff));
+    queue.push(...questCards(diff), ...bossCards(before, progress, get()), ...achievementCards(diff));
     if (queue.length) set({ celebrations: [...get().celebrations, ...queue] });
   },
 
@@ -237,7 +247,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
     if (diff.levelsGained > 0) {
       queue.push({ id: nextId(), kind: 'level', level: progress.level, tierKey: progress.tier.key, tierChanged: diff.tierChanged });
     }
-    queue.push(...questCards(diff), ...achievementCards(diff));
+    queue.push(...questCards(diff), ...bossCards(before, progress, get()), ...achievementCards(diff));
     if (queue.length) set({ celebrations: [...get().celebrations, ...queue] });
   },
 

@@ -3412,3 +3412,97 @@
 .quest-board.is-swept .quest-board__foot { color: var(--ok); font-weight: 650; }
 .celebration-card__icon.is-quest { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .celebration-card__icon.is-sweep { color: #ffd36b; background: rgba(255, 211, 107, 0.16); }
+
+/* ══ Weekly boss ═══════════════════════════════════════════════════════════ */
+.today-play { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; margin: 0 0 16px; }
+.today-play > .quest-board { margin: 0; }
+@media (max-width: 900px) { .today-play { grid-template-columns: 1fr; } }
+
+.boss-art { --boss-a: #8b6cff; --boss-b: #4b2fc2; overflow: visible; }
+.boss-art--snoozeHydra, .boss--snoozeHydra { --boss-a: #a68bff; --boss-b: #5a3fd6; }
+.boss-art--clutterGolem, .boss--clutterGolem { --boss-a: #a89a88; --boss-b: #5f574d; }
+.boss-art--deadlineWraith, .boss--deadlineWraith { --boss-a: #7ff0dc; --boss-b: #1b7f8f; }
+.boss-art--inboxKraken, .boss--inboxKraken { --boss-a: #6ea8ff; --boss-b: #2340a8; }
+.boss-art--fogOfMaybe, .boss--fogOfMaybe { --boss-a: #cfcbe8; --boss-b: #6f6a96; }
+.boss-art--somedayDragon, .boss--somedayDragon { --boss-a: #ff8a5c; --boss-b: #b83218; }
+.boss-art__shadow { fill: rgba(0, 0, 0, 0.35); }
+:root[data-theme='light'] .boss-art__shadow { fill: rgba(30, 30, 80, 0.15); }
+.boss-art__neck { fill: none; stroke-width: 9; stroke-linecap: round; }
+.boss-art__lid { fill: none; stroke: #1c1240; stroke-width: 1.8; stroke-linecap: round; }
+.boss-art__z { font: 800 12px var(--font); fill: var(--boss-a); }
+.boss-art__crack { fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 2; stroke-linecap: round; }
+.boss-art__wisp { fill: none; stroke: var(--boss-a); stroke-width: 3; stroke-linecap: round; opacity: 0.6; }
+.boss-art__tentacle { fill: none; stroke-width: 7; stroke-linecap: round; }
+.boss-art__mouth { fill: none; stroke: #14112a; stroke-width: 2.2; stroke-linecap: round; }
+.boss-art__q { font: 800 18px var(--font); fill: #2b2650; }
+.boss-art__puff { fill: var(--boss-a); opacity: 0.5; }
+.boss-art__smoke { fill: rgba(200, 200, 210, 0.6); }
+.boss-art__knocked path { stroke: #14112a; stroke-width: 2.6; stroke-linecap: round; }
+
+/* Alive: a slow bob, a blink now and then, and each one's own fidget. */
+.boss-art__body { transform-box: view-box; transform-origin: 60px 100px; animation: boss-bob 3.2s ease-in-out infinite; }
+.boss-art__eye { animation: boss-blink 4.6s steps(1) infinite; }
+.boss-art__extra { transform-box: view-box; transform-origin: 60px 60px; animation: boss-fidget 2.6s ease-in-out infinite alternate; }
+.boss-art__z { animation: boss-z 2.4s ease-out infinite; }
+.boss-art__z--2 { animation-delay: 1.2s; }
+.boss-art__tentacle { transform-box: fill-box; transform-origin: 50% 0; animation: boss-sway 2.2s ease-in-out infinite alternate; }
+.boss-art__smoke { animation: boss-z 3s ease-out infinite; }
+.boss-art__smoke--2 { animation-delay: 1.4s; }
+@keyframes boss-bob { 50% { transform: translateY(-3px) scale(1.01, 0.99); } }
+@keyframes boss-blink { 0%, 96% { transform: scaleY(1); } 97%, 99% { transform: scaleY(0.1); } }
+@keyframes boss-fidget { to { transform: rotate(3deg); } }
+@keyframes boss-sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes boss-z { from { opacity: 0; transform: translate(0, 6px); } 30% { opacity: 1; } to { opacity: 0; transform: translate(6px, -10px); } }
+
+/* A hit: a short shake and a flash, and it is over. */
+.boss-art.is-hit { animation: boss-hit 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes boss-hit {
+  0% { transform: translateX(0); filter: brightness(2.2) saturate(0.4); }
+  20% { transform: translateX(-6px) rotate(-3deg); }
+  40% { transform: translateX(5px) rotate(2deg); filter: brightness(1.5); }
+  60% { transform: translateX(-3px); }
+  100% { transform: none; filter: none; }
+}
+/* Beaten: knocked over, drained of colour, and still. */
+.boss-art.is-defeated { filter: grayscale(0.85) brightness(0.85); }
+.boss-art.is-defeated .boss-art__body { animation: none; transform: rotate(-12deg) translateY(4px); }
+.boss-art.is-defeated .boss-art__eye, .boss-art.is-defeated .boss-art__extra, .boss-art.is-defeated .boss-art__z { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .boss-art *, .boss-art { animation: none !important; } }
+:root[data-motion='calm'] .boss-art, :root[data-motion='calm'] .boss-art * { animation: none !important; }
+
+.boss-card {
+  position: relative; display: flex; gap: 14px; align-items: center; padding: 14px 16px; overflow: hidden;
+  background: radial-gradient(120% 120% at 0% 50%, color-mix(in srgb, var(--boss-a) 16%, transparent), transparent 60%), var(--bg-panel);
+}
+.boss-card__art { position: relative; flex: none; }
+.boss-card__hit {
+  position: absolute; top: 18px; inset-inline-end: 0; pointer-events: none;
+  font-weight: 800; font-size: 18px; color: #ff6b6b; text-shadow: 0 2px 10px rgba(255, 80, 80, 0.5);
+}
+.boss-card__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.boss-card__eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
+.boss-card__name { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+.boss-card__taunt { margin: 0 0 6px; font-size: 12px; line-height: 1.4; }
+.boss-card__bar { height: 10px; border-radius: 99px; background: var(--stroke); overflow: hidden; }
+.boss-card__fill { display: block; height: 100%; border-radius: inherit; transform-origin: 0 50%; background: linear-gradient(90deg, #ff4d6d, #ff9a4a); box-shadow: 0 0 12px rgba(255, 90, 90, 0.45); }
+[dir='rtl'] .boss-card__fill { transform-origin: 100% 50%; }
+.boss-card__meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.boss-card__won { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 650; }
+.boss-card.is-defeated { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.celebration-card__icon.is-boss { background: rgba(255, 255, 255, 0.06); overflow: visible; }
+
+.boss-shelf { margin-top: 16px; }
+.boss-shelf__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.boss-shelf__head h2 { margin: 0; font-size: 17px; }
+.boss-shelf__head .faint { font-size: 13px; }
+.boss-shelf__empty { margin: 0; font-size: 13px; }
+.boss-shelf__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.boss-shelf__item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--stroke); font-size: 11px; text-align: center; }
+.boss-shelf__item.is-beaten { background: color-mix(in srgb, var(--ok) 8%, transparent); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+/* On the shelf a beaten boss keeps its colour — it is a trophy — and one that got away is the grey one. */
+.boss-shelf__item.is-beaten .boss-art.is-defeated { filter: none; }
+.boss-shelf__item.is-escaped .boss-art { filter: grayscale(1) opacity(0.45); }
+.boss-shelf__item.is-escaped .boss-art * { animation: none !important; }
+.boss-shelf__date { color: var(--text-dim); font-weight: 600; }
+.boss-shelf__result { color: var(--text-faint); }
+.boss-shelf__item.is-beaten .boss-shelf__result { color: var(--ok); font-weight: 650; }

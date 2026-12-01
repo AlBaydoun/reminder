@@ -9,6 +9,7 @@ import { colorFromString } from '../lib/text';
 import { ProgressHud } from '../components/game/ProgressHud';
 import { RecapPrompt } from '../components/game/RecapPrompt';
 import { QuestBoard } from '../components/game/QuestBoard';
+import { BossCard } from '../components/game/BossCard';
 import { useAuth } from '../store/auth';
 import { itemPath, useData } from '../store/data';
 import { useTranslation, useUi } from '../store/ui';
@@ -146,7 +147,11 @@ export function TodayView() {
 
       <QuickAdd />
 
-      <QuestBoard />
+      {/* Today's quests and this week's boss: one is today's game, the other the week's. */}
+      <div className="today-play">
+        <QuestBoard />
+        <BossCard />
+      </div>
 
       <div className="today-grid">
         {overdue.length > 0 && (
