@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AlarmClock, Link2, Pin, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AlarmEditor } from '../views/AlarmsView';
@@ -8,6 +8,7 @@ import type { Item } from '../lib/types';
 import { itemPath, useData } from '../store/data';
 import { useTranslation, useUi } from '../store/ui';
 import { Countdown } from './Countdown';
+import { IconPicker, IconWell } from './IconPicker';
 import { Drawer, Toggle } from './ui';
 
 /**
@@ -31,12 +32,14 @@ export function ItemDetail() {
   const item = items.find((i) => i.id === detailItemId) ?? null;
   const [draft, setDraft] = useState<Partial<Item>>({});
   const [addingAlarm, setAddingAlarm] = useState(false);
+  const [pickingIcon, setPickingIcon] = useState(false);
   const [slots, setSlots] = useState<Array<{ start: string; rank: number }>>([]);
   const [newChild, setNewChild] = useState('');
 
   useEffect(() => {
     setDraft({});
     setSlots([]);
+    setPickingIcon(false);
   }, [detailItemId]);
 
   const value = <K extends keyof Item>(key: K): Item[K] | undefined =>
@@ -85,13 +88,30 @@ export function ItemDetail() {
         <div className="detail stack" style={{ gap: 18 }}>
           <div className="field">
             <label htmlFor="detail-title">{dict.item.title}</label>
-            <input
-              id="detail-title"
-              className="input detail__title-input"
-              value={String(value('title') ?? '')}
-              onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-              onBlur={(event) => commit({ title: event.target.value.trim() || item.title })}
-            />
+            <div className="detail__title-row">
+              <IconWell
+                icon={item.icon}
+                fallback={children.length ? '🗂️' : '•'}
+                label={dict.icons.change}
+                onClick={() => setPickingIcon((open) => !open)}
+              />
+              <input
+                id="detail-title"
+                className="input detail__title-input"
+                value={String(value('title') ?? '')}
+                onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+                onBlur={(event) => commit({ title: event.target.value.trim() || item.title })}
+              />
+            </div>
+            <AnimatePresence>
+              {pickingIcon && (
+                <IconPicker
+                  value={item.icon}
+                  onPick={(icon) => commit({ icon })}
+                  onClose={() => setPickingIcon(false)}
+                />
+              )}
+            </AnimatePresence>
           </div>
 
           {children.length === 0 && <p className="faint">{dict.item.isCategoryAndTask}</p>}

@@ -23,6 +23,8 @@ export interface UserSettings {
   notificationsAsked?: boolean;
   interfaceFont?: string;
   canvasFont?: string;
+  /** The colour theme (see ACCENTS in store/ui). */
+  accentTheme?: string;
   /** Things finished a day that make it a good day, for the goal ring. */
   dailyGoal?: number;
   /** When the introduction was finished or skipped, so it shows once per account. */

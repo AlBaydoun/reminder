@@ -28,7 +28,17 @@ import { useAuth } from '../store/auth';
 import { useData } from '../store/data';
 import { useProgress } from '../store/progress';
 import { useStories } from '../store/stories';
-import { useTranslation, useUi, type MotionLevel } from '../store/ui';
+import { ACCENTS, useTranslation, useUi, type Accent, type MotionLevel } from '../store/ui';
+
+/** Each theme's two accents, per mode, for the swatches (the real values live in tokens.css). */
+const ACCENT_PREVIEW: Record<Accent, { dark: [string, string]; light: [string, string] }> = {
+  nebula: { dark: ['#7ce7ff', '#a68bff'], light: ['#07759a', '#6b45e0'] },
+  aurora: { dark: ['#5ef0b8', '#4cc2ff'], light: ['#06704d', '#0a62a0'] },
+  sunset: { dark: ['#ffb066', '#ff8aa6'], light: ['#a14d00', '#b8175a'] },
+  ocean: { dark: ['#6bd3ff', '#8aa8ff'], light: ['#085f91', '#2f4fd0'] },
+  rose: { dark: ['#ff9ecf', '#c9a0ff'], light: ['#b01f6c', '#6e35c9'] },
+  mono: { dark: ['#e8ebff', '#b9c0e4'], light: ['#2a2f4a', '#4b5484'] },
+};
 
 export function SettingsView() {
   const { dict, locale } = useTranslation();
@@ -115,6 +125,31 @@ export function SettingsView() {
               { value: 'light' as const, label: dict.settings.themeLight },
             ]}
           />
+        </div>
+
+        <div className="field">
+          <label id="accent-label">{dict.accents.label}</label>
+          <div className="accent-swatches" role="radiogroup" aria-labelledby="accent-label">
+            {ACCENTS.map((accent) => {
+              const [a, b] = ACCENT_PREVIEW[accent][ui.theme === 'light' ? 'light' : 'dark'];
+              return (
+                <button
+                  key={accent}
+                  role="radio"
+                  aria-checked={ui.accent === accent}
+                  className={`accent-swatch ${ui.accent === accent ? 'is-on' : ''}`}
+                  onClick={() => {
+                    ui.setAccent(accent);
+                    void saveSettings({ accentTheme: accent });
+                  }}
+                >
+                  <span className="accent-swatch__dot" style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} />
+                  <span className="accent-swatch__name">{dict.accents[accent]}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="faint">{dict.accents.hint}</p>
         </div>
 
         <div className="field">

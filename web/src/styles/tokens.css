@@ -78,10 +78,11 @@
   --text-dim: #4b5484;
   --text-faint: #7b83ac;
 
-  --accent: #0a8fb8;
+  /* Darker than the dark theme's cyan so it reads as text on white (5.2:1). */
+  --accent: #07759a;
   --accent-2: #6b45e0;
-  --accent-3: #d13fa8;
-  --accent-glow: rgba(10, 143, 184, 0.28);
+  --accent-3: #b8307f;
+  --accent-glow: rgba(7, 117, 154, 0.28);
 
   --shadow: 0 18px 50px rgba(30, 40, 90, 0.16);
 }
@@ -91,3 +92,19 @@
 :root[data-motion='calm'] {
   --shadow-glow: none;
 }
+
+/* ── Colour themes ─────────────────────────────────────────────────────────
+   Each replaces the accent trio in both modes. Checked for contrast: in dark
+   mode every accent clears 4.5:1 as text on the panel and under the dark
+   button label; in light mode every accent clears 4.5:1 against white, which
+   is why light buttons carry white text. */
+:root[data-accent='aurora'] { --accent: #5ef0b8; --accent-2: #4cc2ff; --accent-3: #b5ff6b; --accent-glow: rgba(94, 240, 184, 0.4); }
+:root[data-theme='light'][data-accent='aurora'] { --accent: #06704d; --accent-2: #0a62a0; --accent-3: #3f6f08; --accent-glow: rgba(6, 112, 77, 0.25); }
+:root[data-accent='sunset'] { --accent: #ffb066; --accent-2: #ff8aa6; --accent-3: #ffd36b; --accent-glow: rgba(255, 176, 102, 0.42); }
+:root[data-theme='light'][data-accent='sunset'] { --accent: #a14d00; --accent-2: #b8175a; --accent-3: #7a5500; --accent-glow: rgba(161, 77, 0, 0.25); }
+:root[data-accent='ocean'] { --accent: #6bd3ff; --accent-2: #8aa8ff; --accent-3: #7ce7ff; --accent-glow: rgba(107, 211, 255, 0.42); }
+:root[data-theme='light'][data-accent='ocean'] { --accent: #085f91; --accent-2: #2f4fd0; --accent-3: #07759a; --accent-glow: rgba(8, 95, 145, 0.25); }
+:root[data-accent='rose'] { --accent: #ff9ecf; --accent-2: #c9a0ff; --accent-3: #ffb3a7; --accent-glow: rgba(255, 158, 207, 0.42); }
+:root[data-theme='light'][data-accent='rose'] { --accent: #b01f6c; --accent-2: #6e35c9; --accent-3: #a03e28; --accent-glow: rgba(176, 31, 108, 0.25); }
+:root[data-accent='mono'] { --accent: #e8ebff; --accent-2: #b9c0e4; --accent-3: #ffffff; --accent-glow: rgba(232, 235, 255, 0.3); }
+:root[data-theme='light'][data-accent='mono'] { --accent: #2a2f4a; --accent-2: #4b5484; --accent-3: #111426; --accent-glow: rgba(42, 47, 74, 0.22); }

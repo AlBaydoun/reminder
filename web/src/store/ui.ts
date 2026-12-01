@@ -6,6 +6,9 @@ import type { Locale } from '../lib/types';
 
 export type Theme = 'dark' | 'light';
 export type MotionLevel = 'full' | 'balanced' | 'calm';
+/** Colour themes: the accent pair the whole app — buttons, rings, the aurora behind everything — is drawn in. */
+export const ACCENTS = ['nebula', 'aurora', 'sunset', 'ocean', 'rose', 'mono'] as const;
+export type Accent = (typeof ACCENTS)[number];
 
 export interface Toast {
   id: string;
@@ -33,6 +36,8 @@ interface UiState {
 
   setLocale(locale: Locale): void;
   setTheme(theme: Theme): void;
+  accent: Accent;
+  setAccent(accent: Accent): void;
   setMotion(motion: MotionLevel): void;
   setInterfaceFont(fontId: string): void;
   t(path: string, vars?: Vars): string;
@@ -109,6 +114,20 @@ const storedMotion = (): MotionLevel => {
 const storedFont = (): string =>
   (typeof localStorage !== 'undefined' && localStorage.getItem('nexus.font')) || '';
 
+const storedAccent = (): Accent => {
+  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem('nexus.accent') : null;
+  return (ACCENTS as readonly string[]).includes(raw ?? '') ? (raw as Accent) : 'nebula';
+};
+
+function applyAccent(accent: Accent) {
+  if (typeof document === 'undefined') return;
+  if (accent === 'nebula') delete document.documentElement.dataset.accent;
+  else document.documentElement.dataset.accent = accent;
+}
+
+const initialAccent = storedAccent();
+applyAccent(initialAccent);
+
 const initialLocale = detectLocale();
 const initialTheme = storedTheme();
 const initialMotion = storedMotion();
@@ -132,6 +151,18 @@ export const useUi = create<UiState>((set, get) => ({
     localStorage.setItem('nexus.locale', locale);
     applyDocument(locale, get().theme, get().motion, get().interfaceFont);
     set({ locale, dir: localeMeta(locale).dir, dict: dictionaryFor(locale) });
+  },
+
+  accent: initialAccent,
+
+  setAccent(accent) {
+    try {
+      localStorage.setItem('nexus.accent', accent);
+    } catch {
+      /* the choice still applies for this visit */
+    }
+    applyAccent(accent);
+    set({ accent });
   },
 
   setTheme(theme) {

@@ -97,8 +97,12 @@ for (let i = 0; i < 9 && !(sawGoal && sawLevel); i++) {
       const text = (await page.locator('.levelup__title').textContent())?.trim();
       check('a new level takes the screen', /2/.test(text ?? ''), text);
       await page.locator('.levelup').click();
-      await page.waitForTimeout(500);
-      check('and gives it back at a tap', (await page.locator('.levelup').count()) === 0);
+      // Measured rather than slept on: the exit is a 250 ms fade, which this
+      // software-rendered browser can stretch past a fixed half-second wait.
+      const tappedAt = Date.now();
+      while ((await page.locator('.levelup').count()) > 0 && Date.now() - tappedAt < 1500) await page.waitForTimeout(50);
+      const gone = Date.now() - tappedAt;
+      check('and gives it back at a tap', (await page.locator('.levelup').count()) === 0, `gone in ${gone} ms`);
     }
     // Clear any card so the next one can show.
     if (await page.locator('.celebration-card').count()) await page.locator('.celebration-card').click().catch(() => undefined);

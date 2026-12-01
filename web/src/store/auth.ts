@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { api, ApiError } from '../lib/api';
 import type { User, UserSettings } from '../lib/types';
-import { useUi } from './ui';
+import { useUi, ACCENTS, type Accent } from './ui';
 
 interface AuthState {
   user: User | null;
@@ -32,6 +32,10 @@ function applyUserPreferences(user: User) {
   if (user.locale && user.locale !== ui.locale) ui.setLocale(user.locale);
   if (user.settings.theme && user.settings.theme !== ui.theme) ui.setTheme(user.settings.theme);
   if (user.settings.motion && user.settings.motion !== ui.motion) ui.setMotion(user.settings.motion);
+  const accent = user.settings.accentTheme;
+  if (typeof accent === 'string' && accent !== ui.accent && (ACCENTS as readonly string[]).includes(accent)) {
+    ui.setAccent(accent as Accent);
+  }
   if (user.settings.interfaceFont && user.settings.interfaceFont !== ui.interfaceFont) {
     ui.setInterfaceFont(user.settings.interfaceFont);
   }

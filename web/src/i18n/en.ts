@@ -636,6 +636,24 @@ export const en = {
     hint: 'Drag a card, or use the four squares on it. Important means priority high or above; urgent means due within two days.',
     noDate: 'No date',
   },
+  icons: {
+    label: 'Icon',
+    choose: 'Choose an icon',
+    change: 'Change icon',
+    search: 'Search icons — "gym", "bill", "plants"…',
+    none: 'No icon',
+    recent: 'Recently used',
+    noMatch: 'No icon matches that.',
+    groups: {
+      popular: 'Popular', home: 'Home', work: 'Work', health: 'Health', food: 'Food', travel: 'Travel',
+      money: 'Money', nature: 'Nature', people: 'People', objects: 'Things', symbols: 'Symbols',
+    },
+  },
+  accents: {
+    label: 'Colour theme',
+    hint: 'Recolours buttons, rings and the light behind everything.',
+    nebula: 'Nebula', aurora: 'Aurora', sunset: 'Sunset', ocean: 'Ocean', rose: 'Rose', mono: 'Graphite',
+  },
   plan: {
     title: 'Your day',
     subtitle: 'Not a list — a timetable, laid into the hours you actually have.',

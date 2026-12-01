@@ -138,7 +138,7 @@ export function ItemRow({
         )}
 
         <button
-          className={`item-row__check ${done ? 'is-done' : ''}`}
+          className={`item-row__check ${done ? 'is-done' : ''} ${burst ? 'is-fresh' : ''}`}
           onClick={handleComplete}
           aria-label={done ? dict.item.reopen : dict.item.complete}
           aria-pressed={done}
