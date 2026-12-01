@@ -1,0 +1,3 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-CD3Mj-IV.js","assets/index-BRQMjpGH.js","assets/three-Dkis6bRR.js","assets/motion-BQjtvZfU.js"])))=>i.map(i=>d[i]);
+import{_ as e}from"./three-Dkis6bRR.js";import{registerPlugin as o}from"./index-BRQMjpGH.js";import"./motion-BQjtvZfU.js";var i;(function(r){r.Heavy="HEAVY",r.Medium="MEDIUM",r.Light="LIGHT"})(i||(i={}));var t;(function(r){r.Success="SUCCESS",r.Warning="WARNING",r.Error="ERROR"})(t||(t={}));const a=o("Haptics",{web:()=>e(()=>import("./web-CD3Mj-IV.js"),__vite__mapDeps([0,1,2,3])).then(r=>new r.HapticsWeb)});export{a as Haptics,i as ImpactStyle,t as NotificationType};
+//# sourceMappingURL=index-DTTAXGlU.js.map
