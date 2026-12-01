@@ -2767,3 +2767,45 @@
    card trails from, and the button row keeps its arrows in physical order
    instead of reversing into "→ Today" on the left. */
 .cards-actions { direction: ltr; }
+
+/* The crystal sits behind the countdown, inside the ring. */
+/* The crystal grows in the lower half of the ring, under the digits, so the
+   time stays readable at a glance and the crystal is never hidden by it. */
+.focus-overlay__crystal {
+  position: absolute; top: 56%; bottom: 6%; left: 26%; right: 26%;
+  pointer-events: none;
+  /* Fades out at the edges so it reads as growing inside the ring. */
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 55%, #000 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 55%, #000 62%, transparent 100%);
+}
+.focus-overlay__crystal canvas { width: 100% !important; height: 100% !important; }
+/* The ring must be positioned to paint above the crystal (a positioned element
+   otherwise paints over static ones regardless of order). The clock is already
+   absolutely centred over both, so it is left alone. */
+.focus-overlay__ring svg { position: relative; }
+.focus-overlay__clock { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75); justify-content: flex-start; padding-top: 16%; }
+
+/* ══ Garden ════════════════════════════════════════════════════════════════ */
+.view--garden { display: flex; flex-direction: column; }
+.garden-stats { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 12px; font-size: 13px; color: var(--text-dim); }
+.garden-stat strong { color: var(--text); font-size: 18px; margin-inline-end: 4px; }
+.garden-stage {
+  position: relative; flex: 1; min-height: min(560px, 62vh);
+  border-radius: var(--radius-xl, 28px); overflow: hidden;
+  border: 1px solid var(--stroke);
+  background: var(--bg-void);
+}
+.garden-stage > canvas, .garden-stage canvas { display: block; }
+.garden-loading { display: grid; place-items: center; position: absolute; inset: 0; }
+.garden-stage .empty-state { position: absolute; inset: 0; display: grid; place-content: center; }
+.garden-card {
+  position: absolute; left: 16px; bottom: 16px; max-width: calc(100% - 32px);
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px; border-radius: 16px; border: 1px solid var(--stroke);
+}
+.garden-card p { margin: 2px 0 0; font-size: 12px; }
+.garden-card.is-unfinished svg { color: var(--text-faint); }
+.garden-card:not(.is-unfinished) svg { color: var(--accent); }
+.garden-hint { text-align: center; font-size: 12px; margin: 10px 0 0; }
+.companion { position: relative; flex: none; }
+.companion canvas { width: 100% !important; height: 100% !important; }

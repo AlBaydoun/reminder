@@ -1,10 +1,12 @@
 import { motion } from 'framer-motion';
 import { Flame, Snowflake } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Medal } from '../components/game/Medal';
 import { TierGlyph } from '../components/game/TierGlyph';
 import { TIERS, type Achievement } from '../lib/progress';
 import { useProgress } from '../store/progress';
+
+const Companion = lazy(() => import('../three/Companion').then((m) => ({ default: m.Companion })));
 import { useTranslation } from '../store/ui';
 
 /**
@@ -48,7 +50,11 @@ export function ProgressView() {
 
       <section className="progress-hero glass">
         <div className="progress-hero__glyph">
-          <TierGlyph tier={progress.tier.key} size={132} />
+          {/* The 2D glyph stands in while the 3D companion loads, so the hero
+              never has a hole in it. */}
+          <Suspense fallback={<TierGlyph tier={progress.tier.key} size={132} />}>
+            <Companion tier={progress.tier.key} size={168} />
+          </Suspense>
         </div>
         <div className="progress-hero__body">
           <p className="progress-hero__tier">{tierName}</p>

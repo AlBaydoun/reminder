@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Pause, Play, Plus, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useNow } from '../lib/clock';
 import { itemPath, useData } from '../store/data';
 import { useFocusSession } from '../store/focusSession';
 import { useTranslation } from '../store/ui';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+
+const FocusCrystal = lazy(() => import('../three/FocusCrystal').then((m) => ({ default: m.FocusCrystal })));
 
 /**
  * One task, full screen, counting down.
@@ -95,6 +97,19 @@ export function FocusOverlay() {
           </h1>
 
           <div className="focus-overlay__ring" style={{ width: size, height: size }}>
+            {/* The crystal grows inside the ring as the session goes on. Loaded
+                only when a session opens, so the 3D code stays out of every
+                other screen's download. */}
+            <Suspense fallback={null}>
+              <div className="focus-overlay__crystal" aria-hidden>
+                <FocusCrystal
+                  progress={progress}
+                  running={running}
+                  finished={session.finished}
+                  colour={item.color || '#a68bff'}
+                />
+              </div>
+            </Suspense>
             <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
               <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--stroke)" strokeWidth={stroke} />
               <motion.circle

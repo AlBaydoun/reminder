@@ -1,3 +1,5 @@
+import type { PluralForms } from '../lib/plural';
+
 /**
  * English is the source of truth: every other locale is typed against this
  * object, so a missing or misspelled key is a compile error rather than a
@@ -47,6 +49,7 @@ export const en = {
     plan: 'Plan',
     cards: 'Cards',
     progress: 'Progress',
+    garden: 'Garden',
     galaxy: 'Galaxy',
     list: 'Everything',
     timeline: 'Timeline',
@@ -494,6 +497,20 @@ export const en = {
     empty: 'Nothing waiting for a decision.',
     allDone: 'Through the deck.',
     summary: '{done} done, {today} for today, {later} moved later.',
+  },
+  garden: {
+    title: 'Garden',
+    subtitle: 'Every focus session grows a crystal. The ones you left early are here too.',
+    crystals: { one: 'crystal', other: 'crystals' } as PluralForms,
+    hours: 'hours focused',
+    kept: 'kept to the end',
+    summary: 'Focus garden: {n} kept to the end, {left} left early, {h} hours in all.',
+    empty: 'Nothing has grown yet.',
+    emptyHint: 'Start a focus session from any task, and your first crystal will grow here.',
+    hint: 'Drag to turn it. Tap a crystal to see the session.',
+    finished: 'finished',
+    leftEarly: 'left early',
+    untitled: 'A focus session',
   },
   plan: {
     title: 'Your day',
