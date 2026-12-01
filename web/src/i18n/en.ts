@@ -45,6 +45,7 @@ export const en = {
   nav: {
     today: 'Today',
     plan: 'Plan',
+    cards: 'Cards',
     progress: 'Progress',
     galaxy: 'Galaxy',
     list: 'Everything',
@@ -480,6 +481,19 @@ export const en = {
       level10: { name: 'Double digits', body: 'Reach level 10.' },
       level20: { name: 'Veteran', body: 'Reach level 20.' },
     },
+  },
+  cards: {
+    title: 'Cards',
+    subtitle: 'One thing at a time. Swipe to decide.',
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    nextWeek: 'Next week',
+    done: 'Done',
+    undo: 'Undo',
+    hint: 'Swipe — or use the arrow keys. Backspace undoes.',
+    empty: 'Nothing waiting for a decision.',
+    allDone: 'Through the deck.',
+    summary: '{done} done, {today} for today, {later} moved later.',
   },
   plan: {
     title: 'Your day',

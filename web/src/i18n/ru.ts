@@ -43,6 +43,7 @@ export const ru: Dictionary = {
   nav: {
     today: 'Сегодня',
     plan: 'План',
+    cards: 'Карточки',
     progress: 'Прогресс',
     galaxy: 'Галактика',
     list: 'Всё',
@@ -478,6 +479,19 @@ export const ru: Dictionary = {
       level10: { name: 'Двузначный', body: 'Достигните 10 уровня.' },
       level20: { name: 'Ветеран', body: 'Достигните 20 уровня.' },
     },
+  },
+  cards: {
+    title: 'Карточки',
+    subtitle: 'По одной за раз. Смахните, чтобы решить.',
+    today: 'Сегодня',
+    tomorrow: 'Завтра',
+    nextWeek: 'На неделе',
+    done: 'Готово',
+    undo: 'Отменить',
+    hint: 'Смахивайте — или используйте стрелки. Backspace отменяет.',
+    empty: 'Нет ничего, что ждёт решения.',
+    allDone: 'Колода пройдена.',
+    summary: 'Готово: {done}, на сегодня: {today}, отложено: {later}.',
   },
   plan: {
     title: 'Ваш день',

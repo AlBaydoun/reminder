@@ -2686,3 +2686,84 @@
   background: linear-gradient(180deg, #ffffff, #c9bfff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .levelup__tier { position: relative; margin: 0; font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
 .levelup__hint { position: relative; margin-top: 28px; font-size: 12px; }
+
+/* ══ Cards ═════════════════════════════════════════════════════════════════ */
+
+.view--cards { display: flex; flex-direction: column; }
+.cards-count { font-size: 13px; color: var(--text-dim); }
+.cards-stage {
+  position: relative; display: grid; place-items: center;
+  min-height: min(460px, 58vh); margin: 8px 0 18px;
+}
+.cards-deck { position: relative; width: min(360px, calc(100vw - 48px)); height: min(440px, 56vh); }
+
+.task-card {
+  position: absolute; inset: 0;
+  border-radius: 26px; border: 1px solid var(--stroke);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent-2) 20%, transparent), transparent 55%),
+    radial-gradient(100% 80% at 100% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 55%),
+    linear-gradient(var(--bg-raised), var(--bg-raised)),
+    /* An opaque base, so a card is an object rather than a pane of glass:
+       without it the cards behind showed through, title over title. */
+    var(--bg-void, #070711);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  user-select: none; -webkit-user-select: none;
+}
+/* The finger owns the card, not the page: no scroll, no text selection. */
+.task-card.is-top { cursor: grab; touch-action: none; z-index: 3; will-change: transform; }
+.task-card.is-back { pointer-events: none; }
+/* Waiting cards are dimmed by their content, not by their opacity — fading the
+   whole card would make it see-through again. */
+.task-card.is-back .task-card__face { opacity: 0.45; }
+
+.task-card__face { display: flex; flex-direction: column; height: 100%; padding: 26px 24px; gap: 10px; }
+.task-card__top { display: flex; align-items: center; justify-content: space-between; }
+.task-card__icon { font-size: 40px; line-height: 1; }
+.task-card__priority { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 12px currentColor; }
+.task-card__path { margin: 6px 0 0; font-size: 12px; }
+.task-card__title { margin: 0; font-size: clamp(22px, 4.6vw, 30px); line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.task-card__notes { margin: 0; font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.task-card__meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+
+/* Stamps: read the decision before letting go. */
+.task-card__stamp {
+  position: absolute; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border-radius: 10px; border: 3px solid currentColor;
+  font: 800 18px/1 inherit; letter-spacing: 0.08em; text-transform: uppercase;
+  pointer-events: none; opacity: 0;
+  /* Pressed onto the card: it covers what is under it cleanly rather than
+     letting an icon show through the letters. */
+  background: color-mix(in srgb, var(--bg-void, #070711) 78%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bg-void, #070711) 40%, transparent);
+}
+.task-card__stamp.is-today { top: 22px; left: 20px; color: var(--accent); rotate: -12deg; }
+.task-card__stamp.is-tomorrow { top: 22px; right: 20px; color: var(--warn); rotate: 12deg; }
+.task-card__stamp.is-done { bottom: 26px; left: 50%; translate: -50% 0; color: var(--ok); }
+.task-card__stamp.is-next-week { top: 26px; left: 50%; translate: -50% 0; color: var(--accent-2); }
+
+.cards-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.cards-action {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 4px;
+  min-width: 72px; min-height: 64px; padding: 10px 12px;
+  border-radius: 18px; border: 1px solid var(--stroke); background: var(--bg-raised);
+  color: inherit; font: inherit; font-size: 12px; cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.2s ease;
+}
+.cards-action:active:not(:disabled) { transform: scale(0.94); }
+.cards-action:disabled { opacity: 0.4; cursor: default; }
+.cards-action.is-done { color: var(--ok); }
+.cards-action.is-today { color: var(--accent); }
+.cards-action.is-tomorrow { color: var(--warn); }
+.cards-action.is-next-week { color: var(--accent-2); }
+.cards-action.is-undo { min-width: 56px; color: var(--text-dim); }
+.cards-hint { text-align: center; font-size: 12px; margin: 12px 0 0; }
+@media (hover: none) { .cards-hint { display: none; } }
+
+/* Right-to-left does not mirror any of this. A swipe is spatial — right is
+   "today" whichever way the text runs — so the stamps stay on the side the
+   card trails from, and the button row keeps its arrows in physical order
+   instead of reversing into "→ Today" on the left. */
+.cards-actions { direction: ltr; }

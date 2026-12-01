@@ -43,6 +43,7 @@ export const ar: Dictionary = {
   nav: {
     today: 'اليوم',
     plan: 'الخطة',
+    cards: 'البطاقات',
     progress: 'التقدّم',
     galaxy: 'المجرّة',
     list: 'كل شيء',
@@ -477,6 +478,19 @@ export const ar: Dictionary = {
       level10: { name: 'رقمان', body: 'ابلغ المستوى 10.' },
       level20: { name: 'مخضرم', body: 'ابلغ المستوى 20.' },
     },
+  },
+  cards: {
+    title: 'البطاقات',
+    subtitle: 'شيء واحد في كل مرة. اسحب لتقرّر.',
+    today: 'اليوم',
+    tomorrow: 'غداً',
+    nextWeek: 'الأسبوع القادم',
+    done: 'تم',
+    undo: 'تراجع',
+    hint: 'اسحب — أو استخدم مفاتيح الأسهم. مفتاح الحذف للتراجع.',
+    empty: 'لا شيء بانتظار قرار.',
+    allDone: 'انتهيت من البطاقات.',
+    summary: '{done} أُنجز، {today} لليوم، {later} أُجّل.',
   },
   plan: {
     title: 'يومك',
