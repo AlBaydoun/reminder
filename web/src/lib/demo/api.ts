@@ -277,7 +277,10 @@ function completeItem(s: DemoState, item: Item, done: boolean, cascade: boolean)
 
   if (done && item.recurrence) {
     const anchor = new Date(item.dueAt ?? item.createdAt);
-    const next = nextOccurrence(item.recurrence, anchor, new Date());
+    // Finishing it covers the occurrence that is due, even ahead of time: the
+    // next one comes after that, not merely after now (see the server's completeItem).
+    const after = new Date(Math.max(Date.now(), item.dueAt ? Date.parse(item.dueAt) : 0));
+    const next = nextOccurrence(item.recurrence, anchor, after);
     if (next) {
       item.dueAt = next.toISOString();
       item.completedAt = ts;

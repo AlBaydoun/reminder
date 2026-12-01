@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Activity, AlarmClock, CalendarClock, CalendarRange, FolderTree, Layers, LogOut, Mic, Moon, Orbit, PenLine, RotateCcw, Search, Settings, Sprout, Sun, Sunrise, Target, Trash2, Trophy } from 'lucide-react';
+import { Activity, AlarmClock, CalendarClock, CalendarRange, FolderTree, Layers, LayoutGrid, LogOut, Mic, Moon, Orbit, PenLine, Repeat, RotateCcw, Search, Settings, Sprout, Sun, Sunrise, Target, Trash2, Trophy } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { api, IS_DEMO } from '../lib/api';
@@ -20,7 +20,7 @@ interface NavEntry {
 }
 
 const NAV_KEYS = {
-  today: 1, plan: 1, cards: 1, progress: 1, garden: 1, galaxy: 1, list: 1, focus: 1, timeline: 1, alarms: 1, canvas: 1, insights: 1,
+  today: 1, plan: 1, cards: 1, progress: 1, garden: 1, habits: 1, matrix: 1, galaxy: 1, list: 1, focus: 1, timeline: 1, alarms: 1, canvas: 1, insights: 1,
 } as const;
 
 const NAV: NavEntry[] = [
@@ -29,6 +29,8 @@ const NAV: NavEntry[] = [
   { to: '/cards', icon: Layers, key: 'cards' },
   { to: '/progress', icon: Trophy, key: 'progress' },
   { to: '/garden', icon: Sprout, key: 'garden' },
+  { to: '/habits', icon: Repeat, key: 'habits' },
+  { to: '/matrix', icon: LayoutGrid, key: 'matrix' },
   { to: '/galaxy', icon: Orbit, key: 'galaxy' },
   { to: '/list', icon: FolderTree, key: 'list' },
   { to: '/focus', icon: Target, key: 'focus' },

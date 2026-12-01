@@ -160,6 +160,22 @@ const CASES: Array<{ text: string; locale: Locale; expect: Expectation[] }> = [
     locale: 'ru',
     expect: [{ intent: 'create', title: 'проверить духовку', when: '2026-08-20 10:20' }],
   },
+  // ── Typed with capitals: the title keeps them ───────────────────────────
+  {
+    text: 'Call Anna about the BMW tomorrow at 9am',
+    locale: 'en',
+    expect: [{ intent: 'create', title: 'Call Anna about the BMW', when: '2026-08-21 09:00' }],
+  },
+  {
+    text: 'Stretch every day at 7am',
+    locale: 'en',
+    expect: [{ intent: 'create', title: 'Stretch', freq: 'daily' }],
+  },
+  {
+    text: 'Позвонить Ивану завтра в 10',
+    locale: 'ru',
+    expect: [{ intent: 'create', title: 'Позвонить Ивану', when: '2026-08-21 10:00' }],
+  },
 ];
 
 let failures = 0;

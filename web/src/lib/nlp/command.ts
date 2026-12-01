@@ -2,7 +2,7 @@ import type { BatchOp, Item, Locale, Recurrence } from '../types';
 import { similarity } from '../text';
 import { iconForTitle } from '../text';
 import { lexiconFor, type Lexicon } from './lexicon';
-import { normalize } from './numbers';
+import { normalize, normalizeDigits } from './numbers';
 import { parseWhen, stripSpans } from './datetime';
 
 /**
@@ -297,6 +297,22 @@ function cleanTitle(text: string, lex: Lexicon): string {
   return out.replace(/\s+/gu, ' ').replace(/^[,،.\s-]+|[,،.\s-]+$/gu, '').trim();
 }
 
+/**
+ * Matching runs on a lowercased copy, so a title comes out lowercased too.
+ * Put back the person's own capitals by finding the title in what they
+ * actually typed ("Call Anna about the BMW" stays that way). Voice
+ * transcripts and Arabic, which has no case, pass through unchanged.
+ */
+function restoreCase(title: string, raw: string): string {
+  if (!title) return title;
+  const typed = normalizeDigits(raw).replace(/\s+/g, ' ').trim();
+  const lower = typed.toLowerCase();
+  // Some letters change length when lowercased; then positions do not line up.
+  if (lower.length !== typed.length) return title;
+  const at = lower.indexOf(title);
+  return at >= 0 ? typed.slice(at, at + title.length) : title;
+}
+
 export function parseUtterance(rawTranscript: string, ctx: ParseContext): ParseResult {
   const locale = ctx.locale;
   const lex = lexiconFor(locale);
@@ -320,6 +336,12 @@ export function parseUtterance(rawTranscript: string, ctx: ParseContext): ParseR
       allowUseLast: createdSomethingEarlier,
     });
     if (command.op?.op === 'create_item') createdSomethingEarlier = true;
+    if (locale !== 'ar') {
+      if (command.op && 'title' in command.op && typeof command.op.title === 'string') {
+        command.op = { ...command.op, title: restoreCase(command.op.title, rawTranscript) };
+      }
+      if (command.summary.title) command.summary = { ...command.summary, title: restoreCase(command.summary.title, rawTranscript) };
+    }
     commands.push(command);
   }
 

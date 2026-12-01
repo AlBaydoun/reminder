@@ -27,6 +27,8 @@ import { FocusView } from './views/FocusView';
 import { PlanView } from './views/PlanView';
 import { CardsView } from './views/CardsView';
 import { GardenView } from './views/GardenView';
+import { HabitsView } from './views/HabitsView';
+import { MatrixView } from './views/MatrixView';
 import { ProgressView } from './views/ProgressView';
 import { GalaxyView } from './views/GalaxyView';
 import { InsightsView } from './views/InsightsView';
@@ -57,6 +59,8 @@ function AnimatedRoutes() {
           <Route path="/cards" element={<CardsView />} />
           <Route path="/progress" element={<ProgressView />} />
           <Route path="/garden" element={<GardenView />} />
+          <Route path="/habits" element={<HabitsView />} />
+          <Route path="/matrix" element={<MatrixView />} />
           <Route path="/focus" element={<FocusView />} />
           <Route path="/timeline" element={<TimelineView />} />
           <Route path="/alarms" element={<AlarmsView />} />

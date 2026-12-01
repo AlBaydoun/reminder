@@ -300,6 +300,15 @@ export function seedState(): DemoState {
     },
   ];
 
+  // The workspace has existed for a month, so the history below happened to
+  // tasks that were there at the time — habits count nothing from before a
+  // task was made.
+  const monthAgo = at(-30, 9);
+  for (const it of items) {
+    it.createdAt = monthAgo;
+    it.updatedAt = it.completedAt ?? monthAgo;
+  }
+
   // Three weeks of history, so a first visit already has a level, a streak, a
   // garden with crystals in it and a week worth recapping. It is made of the
   // workspace's own tasks, with a shape a real week has: busy mid-week

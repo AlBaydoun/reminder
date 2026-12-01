@@ -3,6 +3,7 @@ import { Flame, Play, Snowflake } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Medal } from '../components/game/Medal';
 import { TierGlyph } from '../components/game/TierGlyph';
+import { YearHeatmap } from '../components/game/YearHeatmap';
 import { TIERS, type Achievement } from '../lib/progress';
 import { useProgress } from '../store/progress';
 import { useStories } from '../store/stories';
@@ -20,6 +21,7 @@ const Companion = lazy(() => import('../three/Companion').then((m) => ({ default
 export function ProgressView() {
   const { dict, locale } = useTranslation();
   const progress = useProgress((s) => s.progress);
+  const timeZone = useProgress((s) => s.timeZone);
   const [selected, setSelected] = useState<Achievement | null>(null);
 
   const dateFormat = useMemo(
@@ -108,6 +110,8 @@ export function ProgressView() {
           hint={dict.progress.freezeHint}
         />
       </section>
+
+      <YearHeatmap progress={progress} timeZone={timeZone} />
 
       <section className="progress-achievements">
         <header className="progress-achievements__head">

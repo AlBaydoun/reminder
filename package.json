@@ -15,7 +15,7 @@
     "start": "npm --workspace server run start",
     "typecheck": "npm --workspace server run typecheck && npm --workspace web run typecheck",
     "test:nlp": "tsx scripts/nlp-check.ts",
-    "test": "npm run test:nlp && npm run test:recognition && npm run test:handwriting && npm run test:alarms && npm run test:offline && npm run test:planner && npm run test:progress && npm run test:triage && npm run test:garden && npm run test:recap",
+    "test": "npm run test:nlp && npm run test:recognition && npm run test:handwriting && npm run test:alarms && npm run test:offline && npm run test:planner && npm run test:progress && npm run test:triage && npm run test:garden && npm run test:recap && npm run test:habits && npm run test:matrix",
     "test:recognition": "tsx scripts/recognition-check.ts",
     "icons": "node scripts/make-icons.mjs",
     "build:demo": "VITE_DEMO=true VITE_BASE=${VITE_BASE:-/reminder/} npm --workspace web run build && node scripts/inject-sw-assets.mjs && cp web/dist/index.html web/dist/404.html",
@@ -35,7 +35,9 @@
     "e2e": "node scripts/e2e/run-all.mjs",
     "test:triage": "tsx scripts/triage-check.ts",
     "test:garden": "tsx scripts/garden-check.ts",
-    "test:recap": "tsx scripts/recap-check.ts"
+    "test:recap": "tsx scripts/recap-check.ts",
+    "test:habits": "tsx scripts/habits-check.ts",
+    "test:matrix": "tsx scripts/matrix-check.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

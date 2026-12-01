@@ -9,6 +9,7 @@ import type {
   Reminder,
 } from '../lib/types';
 import { useUi } from './ui';
+import { intlTag } from '../i18n';
 
 export interface TreeNode {
   item: Item;
@@ -149,10 +150,15 @@ export const useData = create<DataState>((set, get) => ({
       const result = await api.completeItem(id, done, cascade);
       if (result.rolledForwardTo) {
         const ui = useUi.getState();
-        ui.toast(
-          ui.t('item.completed') + ' → ' + new Date(result.rolledForwardTo).toLocaleString(),
-          'success',
-        );
+        // A repeating task rolls on rather than closing: say when it is back.
+        const when = new Date(result.rolledForwardTo).toLocaleString(intlTag(ui.locale), {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        ui.toast(ui.t('item.doneNext', { when }), 'success');
       }
       await get().refresh({ silent: true });
     } catch (err) {

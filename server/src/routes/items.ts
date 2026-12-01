@@ -268,7 +268,11 @@ export function completeItem(userId: string, row: ItemRow, done: boolean, cascad
   if (done && row.recurrence) {
     const rule = JSON.parse(row.recurrence);
     const anchor = new Date(row.due_at ?? row.created_at);
-    const next = nextOccurrence(rule, anchor, new Date(), user.timezone || 'UTC');
+    // Finishing it covers the occurrence that is due, even ahead of time: the
+    // next one comes after that, not merely after now. Otherwise ticking off
+    // a 7am habit at 6am would roll it forward to 7am the same day.
+    const after = new Date(Math.max(Date.now(), row.due_at ? Date.parse(row.due_at) : 0));
+    const next = nextOccurrence(rule, anchor, after, user.timezone || 'UTC');
     if (next) {
       db.prepare(`UPDATE items SET due_at = ?, completed_at = ?, updated_at = ? WHERE id = ?`).run(
         next.toISOString(),
