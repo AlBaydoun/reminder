@@ -36,6 +36,9 @@ date, a repeat rule, notes and sketches.
 | **Home-screen widget** | The next alarm, counting down, on your Android home screen — so there is no reason to open the app just to check. |
 | **Phone app** | iOS and Android builds of the same code, where alarms stop being a browser's best effort: the OS holds the schedule, so they ring with the app closed, the screen locked and after a reboot. Your own ringtones, real haptics, pencil pressure and tilt. |
 | **Levels & streaks** | Finishing real work earns XP, levels and 23 achievements, and climbs eight tiers from Spark to Galaxy. Streaks forgive a missed day with earned freezes. All of it is worked out from the server's activity log, so ticking and unticking earns nothing. |
+| **Daily quests** | Three small quests a day, such as "finish something before noon" or "keep a 25-minute focus session", worth bonus XP and more for all three. They fit what you actually do: habit or deep-work quests only appear for people who have habits or take on long tasks. |
+| **Weekly boss** | Six original monsters, from the Snooze Hydra to the Someday Dragon, one each week. Every XP you earn is a hit you can watch land. Beat it and it goes on a trophy shelf. |
+| **Focus sounds** | Rain, waves, brown noise, forest or a fireplace, generated in the browser with no downloads, with a level meter that shows the real output. It fades with the session. |
 | **Celebrations** | A burst and a floating "+XP" where you tapped; cards for a goal met, a streak or an achievement; the whole screen for a new level. Sized to what you did, and quiet under reduced motion. |
 | **Swipe cards** | Sort a long list fast: right for today, left for tomorrow, up when it is done, down for next week. The card follows your finger and keeps your swipe's speed when you let go. Buttons and arrow keys do the same, with undo. |
 | **Focus garden** | A crystal grows inside the focus timer as you work. Every session is planted on a floating 3D island: kept sessions as tall crystals, abandoned ones as small grey shards. |
@@ -142,6 +145,8 @@ npm run test:garden   # the garden layout: stable, no overlaps, honest
 npm run test:recap    # the weekly recap: week edges, time zones, agreement with XP
 npm run test:habits   # schedules, early/late completions, streaks, rates
 npm run test:matrix   # urgent/important: every move lands where it is dropped
+npm run test:quests   # quests: same day same quests, fair pool, bonus agrees everywhere
+npm run test:boss     # the weekly boss: rotation, health, damage, history
 npm run test:sounds   # every alarm tone is loud, prompt and well-formed
 npm run typecheck
 ```
@@ -156,7 +161,9 @@ npm run e2e                                           # another
 
 They cover progress, celebrations, swipe cards, the garden and companion
 (checking that WebGL actually drew), the introduction and recap (including
-right-to-left), habits, the heatmap and the matrix, and themes and icons.
+right-to-left), habits, the heatmap and the matrix, themes and icons, daily
+quests, the weekly boss, and the focus sounds (each one checked for actual
+sound, through an analyser on the output).
 Playwright is not a dependency; point `PLAYWRIGHT_PATH` at an install.
 
 ---
@@ -472,6 +479,12 @@ it hard to cheat and easy to trust:
   before a habit existed are not counted as missed.
 - **The weekly recap** reads the same counted log, so its XP always equals
   what the XP bar gained that week.
+- **Quests** depend only on the date and the history before it, so a day
+  always had the same three. Whether one is done depends only on what was
+  counted that day. Their bonus XP is part of each day's total, so the bar,
+  the heatmap, the recap and the boss all agree.
+- **The boss** takes the week's XP as damage, and its health is five good days
+  of your daily goal. Weeks before you started are not counted as losses.
 - **The 3D** (focus crystal, garden, companion) draws only when something
   moves, about 24–30 times a second while it does and not at all on a hidden
   tab. It loads only on the screens that use it.
@@ -554,6 +567,9 @@ web/
       triage.ts            where each swipe sends a task
       garden.ts            where each focus session's crystal grows
       icons.ts             the icon set, searchable in three languages
+      quests.ts            the quest pool, how a day's three are drawn and measured
+      boss.ts              the week's boss, its health and the damage done
+      audio/soundscape.ts  focus sounds, synthesized; an analyser feeds the meter
       api.ts               picks the backend at build time
       serverApi.ts         talks to the Node server
       demo/                the whole backend, in the browser (Pages build)
@@ -573,6 +589,8 @@ scripts/
   recap-check.ts           week edges, time zones, agreement with XP
   habits-check.ts          early/late completions and fair streaks
   matrix-check.ts          all sixteen quadrant moves land where sent
+  quests-check.ts          fair quests, fixed past days, bonus agreement
+  boss-check.ts            boss rotation, health and damage
   e2e/                     browser suites against a running server
   inject-sw-assets.mjs     tells the service worker what to precache
   render-alarm-sounds.mjs  renders the synth to WAV for the phone builds

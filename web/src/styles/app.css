@@ -3506,3 +3506,22 @@
 .boss-shelf__date { color: var(--text-dim); font-weight: 600; }
 .boss-shelf__result { color: var(--text-faint); }
 .boss-shelf__item.is-beaten .boss-shelf__result { color: var(--ok); font-weight: 650; }
+
+/* ══ Focus soundscapes ═════════════════════════════════════════════════════ */
+.soundscape { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
+.soundscape__toggle { gap: 8px; }
+.soundscape__toggle.is-on { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.soundscape__meter { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+/* The bars are scaled from the real output; at rest they sit low. */
+.soundscape__bar { width: 3px; height: 14px; border-radius: 2px; background: var(--accent); transform: scaleY(0.25); transform-origin: 50% 100%; }
+/* Opens in place under its button, so it never covers the session's own controls. */
+.soundscape__panel {
+  display: flex; flex-direction: column; gap: 10px; margin-top: 8px;
+  width: min(360px, 86vw); padding: 12px; border-radius: var(--radius); transform-origin: top center;
+}
+.soundscape__choices { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.soundscape__choice { cursor: pointer; }
+.soundscape__choice.is-on { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.soundscape__volume { display: flex; align-items: center; gap: 10px; color: var(--text-faint); }
+.soundscape__volume input { flex: 1; accent-color: var(--accent); }
+.soundscape__note { margin: 0; font-size: 12px; text-align: center; }

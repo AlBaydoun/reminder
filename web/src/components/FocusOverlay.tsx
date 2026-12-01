@@ -5,6 +5,7 @@ import { useNow } from '../lib/clock';
 import { itemPath, useData } from '../store/data';
 import { useFocusSession } from '../store/focusSession';
 import { useTranslation } from '../store/ui';
+import { SoundscapeControl } from './SoundscapeControl';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -165,6 +166,8 @@ export function FocusOverlay() {
               {dict.focusSession.finish}
             </button>
           </div>
+
+          <SoundscapeControl running={running && !session.finished} />
 
           <p className="faint focus-overlay__hint">{dict.focusSession.hint}</p>
         </motion.div>

@@ -709,6 +709,17 @@ export const en = {
       somedayDragon: 'It guards a hoard of plans for someday.',
     },
   },
+  soundscapes: {
+    label: 'Background sound',
+    off: 'Silence',
+    rain: 'Rain',
+    waves: 'Waves',
+    brown: 'Brown noise',
+    forest: 'Forest',
+    fire: 'Fireplace',
+    volume: 'Volume',
+    unavailable: 'Sound could not start here. Tap a sound again, or check the device is not muted.',
+  },
   plan: {
     title: 'Your day',
     subtitle: 'Not a list — a timetable, laid into the hours you actually have.',
