@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CircleCheckBig, Flame } from 'lucide-react';
+import { CircleCheckBig, Flame, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { playCue, vibrate } from '../../lib/audio/player';
 import { burst, recentPointer, shower } from '../../lib/particles';
@@ -7,6 +7,7 @@ import { type Celebration, useProgress } from '../../store/progress';
 import { useStories } from '../../store/stories';
 import { useTranslation } from '../../store/ui';
 import { Medal } from './Medal';
+import { QuestIcon } from './QuestIcon';
 import { TierGlyph } from './TierGlyph';
 
 /**
@@ -109,8 +110,10 @@ function CardToast({ card, onDone }: { card: Card; onDone(): void }) {
     // Sound and burst once, even under StrictMode's double mount.
     if (!fired.current) {
       fired.current = true;
-      playCue(card.kind === 'achievement' ? 'achievement' : 'goal');
-      vibrate(card.kind === 'achievement' ? 240 : 120);
+      playCue(card.kind === 'achievement' || card.kind === 'sweep' ? 'achievement' : 'goal');
+      vibrate(card.kind === 'achievement' || card.kind === 'sweep' ? 240 : 120);
+      // All three quests in a day is rare enough to earn the whole screen's confetti.
+      if (card.kind === 'sweep' && !reduced) window.setTimeout(() => shower(), 200);
       // The burst lands with the card's arrival, from where the card sits.
       window.setTimeout(() => burst(window.innerWidth / 2, 92, { count: 28, power: 520, angle: Math.PI / 2, spread: Math.PI * 1.4 }), 180);
     }
@@ -139,6 +142,16 @@ function CardToast({ card, onDone }: { card: Card; onDone(): void }) {
     eyebrow = dict.progress.goalSet;
     title = dict.progress.celebrate.goal;
     body = dict.progress.celebrate.goalBody.replace('{n}', String(card.goal));
+  } else if (card.kind === 'quest') {
+    icon = <span className="celebration-card__icon is-quest"><QuestIcon id={card.questId} size={26} /></span>;
+    eyebrow = dict.quests.complete;
+    title = dict.quests.names[card.questId];
+    body = dict.quests.reward.replace('{n}', String(card.xp));
+  } else if (card.kind === 'sweep') {
+    icon = <span className="celebration-card__icon is-sweep"><Sparkles size={28} /></span>;
+    eyebrow = dict.quests.title;
+    title = dict.quests.sweepTitle;
+    body = dict.quests.reward.replace('{n}', String(card.xp));
   } else {
     icon = <span className="celebration-card__icon is-streak"><Flame size={28} /></span>;
     eyebrow = dict.progress.title;

@@ -8,6 +8,7 @@ import { formatWhen, isOverdue } from '../lib/format';
 import { colorFromString } from '../lib/text';
 import { ProgressHud } from '../components/game/ProgressHud';
 import { RecapPrompt } from '../components/game/RecapPrompt';
+import { QuestBoard } from '../components/game/QuestBoard';
 import { useAuth } from '../store/auth';
 import { itemPath, useData } from '../store/data';
 import { useTranslation, useUi } from '../store/ui';
@@ -144,6 +145,8 @@ export function TodayView() {
       <RecapPrompt />
 
       <QuickAdd />
+
+      <QuestBoard />
 
       <div className="today-grid">
         {overdue.length > 0 && (

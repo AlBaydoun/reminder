@@ -3380,3 +3380,35 @@
 }
 :root[data-motion='calm'] .rail__item.is-active svg, :root[data-motion='calm'] .tabbar__item.is-active svg,
 :root[data-motion='calm'] .item-row__check.is-fresh svg path, :root[data-motion='calm'] .empty-state__icon { animation: none; }
+
+/* ══ Daily quests ══════════════════════════════════════════════════════════ */
+.quest-board { padding: 14px 16px; margin: 0 0 16px; }
+.quest-board__head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.quest-board__head h2 { margin: 0; font-size: 15px; }
+.quest-board__count { font-size: 13px; color: var(--text-faint); }
+.quest-board__list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.quest { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px; }
+.quest__icon {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.quest.is-done .quest__icon { color: #04120b; background: var(--ok); border-color: var(--ok); }
+.quest__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.quest__name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quest.is-done .quest__name { color: var(--text-dim); }
+.quest__track { height: 6px; border-radius: 99px; background: var(--stroke); overflow: hidden; }
+.quest__fill { display: block; height: 100%; border-radius: inherit; transform-origin: 0 50%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+[dir='rtl'] .quest__fill { transform-origin: 100% 50%; }
+.quest.is-done .quest__fill { background: var(--ok); }
+.quest__reward { min-width: 58px; text-align: end; font-size: 12px; font-weight: 700; color: var(--text-faint); white-space: nowrap; }
+.quest.is-done .quest__reward { color: var(--ok); }
+.quest-board__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--stroke); font-size: 13px; color: var(--text-dim); }
+.quest-board__pips { display: inline-flex; gap: 4px; margin-inline-start: auto; }
+.quest-board__pip { width: 18px; height: 6px; border-radius: 99px; background: var(--stroke-strong); transition: background-color 0.3s; }
+.quest-board__pip.is-on { background: var(--ok); }
+.quest-board__later { margin-inline-start: auto; }
+.quest-board.is-swept { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.quest-board.is-swept .quest-board__foot { color: var(--ok); font-weight: 650; }
+.celebration-card__icon.is-quest { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.celebration-card__icon.is-sweep { color: #ffd36b; background: rgba(255, 211, 107, 0.16); }

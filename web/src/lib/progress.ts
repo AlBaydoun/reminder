@@ -1,3 +1,4 @@
+import { chooseQuests, measureQuests, QUEST_XP, SWEEP_XP, type QuestId, type QuestState } from './quests';
 import type { HistoryEvent } from './types';
 
 /**
@@ -131,7 +132,8 @@ export type AchievementId =
   | 'deepDive' | 'earlyBird' | 'nightOwl'
   | 'firstFocus' | 'focus10h' | 'focus50h'
   | 'weekend' | 'goalWeek' | 'comeback'
-  | 'level5' | 'level10' | 'level20';
+  | 'level5' | 'level10' | 'level20'
+  | 'questSweep' | 'quest25';
 
 export interface Achievement {
   id: AchievementId;
@@ -166,6 +168,8 @@ export const ACHIEVEMENT_ORDER: Array<{ id: AchievementId; tier: Achievement['ti
   { id: 'level5', tier: 'bronze' },
   { id: 'level10', tier: 'silver' },
   { id: 'level20', tier: 'gold' },
+  { id: 'questSweep', tier: 'silver' },
+  { id: 'quest25', tier: 'gold' },
 ];
 
 // ── The whole picture ───────────────────────────────────────────────────────
@@ -188,7 +192,9 @@ export interface Progress {
     todayDone: boolean;
   };
   today: { completed: number; goal: number; xp: number; focusMinutes: number };
-  totals: { completed: number; focusMinutes: number; focusSessions: number; activeDays: number };
+  totals: { completed: number; focusMinutes: number; focusSessions: number; activeDays: number; questsDone: number; sweeps: number };
+  /** Today's three quests, how far along each is, and whether all three are done. */
+  quests: { day: string; list: QuestState[]; swept: boolean };
   /** Every day with activity: completions, XP and whether a freeze held it. */
   days: Record<string, { completed: number; xp: number; focusMinutes: number }>;
   achievements: Achievement[];
@@ -266,6 +272,21 @@ export function computeProgress(events: HistoryEvent[], options: ProgressOptions
   let focusMinutes = 0;
   let focusSessions = 0;
   let lastActiveDay: string | null = null;
+  let questsDone = 0;
+  let sweeps = 0;
+  const hourOfIso = (iso: string) => Number(toHour.format(new Date(iso))) % 24;
+  const questDays = new Map<
+    string,
+    { ids: QuestId[]; done: Set<QuestId>; doneAt: Map<QuestId, string>; swept: boolean; events: Array<HistoryEvent & { day: string; hour: number }> }
+  >();
+  // The quests a day draws depend on the month before it; handing over only
+  // that tail keeps a long history quick.
+  const recentPrior = (day: string) => {
+    const from = addDays(day, -31);
+    let i = ledger.length;
+    while (i > 0 && ledger[i - 1].day >= from) i--;
+    return ledger.slice(i);
+  };
   const weekendDays = new Map<string, Set<string>>();
   const goalDays = new Set<string>();
 
@@ -328,7 +349,32 @@ export function computeProgress(events: HistoryEvent[], options: ProgressOptions
 
     xp += gained;
     bucket.xp += gained;
+
+    // The day's quests are drawn the first time the day is seen, from what
+    // came before it; then every counted event may move them along.
+    let quest = questDays.get(day);
+    if (!quest) {
+      quest = { ids: chooseQuests(day, recentPrior(day)), done: new Set(), doneAt: new Map(), swept: false, events: [] };
+      questDays.set(day, quest);
+    }
     ledger.push({ ...event, xp: gained, day });
+    quest.events.push({ ...event, day, hour: hourOfIso(event.at) });
+    for (const state of measureQuests(quest.ids, quest.events, hourOfIso)) {
+      if (!state.done || quest.done.has(state.id)) continue;
+      quest.done.add(state.id);
+      quest.doneAt.set(state.id, event.at);
+      xp += QUEST_XP;
+      bucket.xp += QUEST_XP;
+      questsDone++;
+      if (questsDone >= 25) unlock('quest25', event.at);
+    }
+    if (!quest.swept && quest.done.size === quest.ids.length) {
+      quest.swept = true;
+      xp += SWEEP_XP;
+      bucket.xp += SWEEP_XP;
+      sweeps++;
+      unlock('questSweep', event.at);
+    }
 
     const level = levelForXp(xp);
     if (level >= 5) unlock('level5', event.at);
@@ -396,6 +442,8 @@ export function computeProgress(events: HistoryEvent[], options: ProgressOptions
     weekend: 0,
     goalWeek: goalDays.size / 7,
     comeback: 0,
+    questSweep: sweeps / 1,
+    quest25: questsDone / 25,
     level5: level / 5,
     level10: level / 10,
     level20: level / 20,
@@ -413,6 +461,12 @@ export function computeProgress(events: HistoryEvent[], options: ProgressOptions
   });
 
   const todayBucket = days[todayKey] ?? { completed: 0, xp: 0, focusMinutes: 0 };
+  const todayQuest = questDays.get(todayKey);
+  const todayIds = todayQuest?.ids ?? chooseQuests(todayKey, recentPrior(todayKey));
+  const questList = measureQuests(todayIds, todayQuest?.events ?? [], hourOfIso).map((q) => ({
+    ...q,
+    doneAt: todayQuest?.doneAt.get(q.id) ?? null,
+  }));
   const levelStart = xpForLevel(level);
 
   return {
@@ -434,7 +488,8 @@ export function computeProgress(events: HistoryEvent[], options: ProgressOptions
       xp: todayBucket.xp,
       focusMinutes: todayBucket.focusMinutes,
     },
-    totals: { completed, focusMinutes, focusSessions, activeDays: activeDays.length },
+    totals: { completed, focusMinutes, focusSessions, activeDays: activeDays.length, questsDone, sweeps },
+    quests: { day: todayKey, list: questList, swept: todayQuest?.swept ?? false },
     days,
     achievements,
     ledger: ledger.reverse(),
@@ -449,13 +504,19 @@ export function computeProgress(events: HistoryEvent[], options: ProgressOptions
  * fortnight of fanfare.
  */
 export function diffProgress(before: Progress | null, after: Progress) {
-  if (!before) return { xpGained: 0, levelsGained: 0, newAchievements: [] as Achievement[], tierChanged: false };
+  if (!before) {
+    return { xpGained: 0, levelsGained: 0, newAchievements: [] as Achievement[], tierChanged: false, newQuests: [] as QuestState[], swept: false };
+  }
+  const sameDay = before.quests.day === after.quests.day;
+  const wasDone = new Set(sameDay ? before.quests.list.filter((q) => q.done).map((q) => q.id) : []);
   const was = new Set(before.achievements.filter((a) => a.unlocked).map((a) => a.id));
   return {
     xpGained: Math.max(0, after.xp - before.xp),
     levelsGained: Math.max(0, after.level - before.level),
     newAchievements: after.achievements.filter((a) => a.unlocked && !was.has(a.id)),
     tierChanged: after.tier.index > before.tier.index,
+    newQuests: after.quests.list.filter((q) => q.done && !wasDone.has(q.id)),
+    swept: after.quests.swept && !(sameDay && before.quests.swept),
   };
 }
 

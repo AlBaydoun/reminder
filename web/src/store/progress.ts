@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { api } from '../lib/api';
 import { computeProgress, diffProgress, type Achievement, type Progress } from '../lib/progress';
+import { QUEST_XP, SWEEP_XP, type QuestId } from '../lib/quests';
 import type { HistoryEvent, Item } from '../lib/types';
 
 /**
@@ -18,7 +19,9 @@ export type Celebration =
   | { id: string; kind: 'level'; level: number; tierKey: string; tierChanged: boolean }
   | { id: string; kind: 'achievement'; achievement: Achievement }
   | { id: string; kind: 'goal'; goal: number }
-  | { id: string; kind: 'streak'; days: number };
+  | { id: string; kind: 'streak'; days: number }
+  | { id: string; kind: 'quest'; questId: QuestId; xp: number }
+  | { id: string; kind: 'sweep'; xp: number };
 
 const SEEN_KEY = 'nexus.seenAchievements';
 const GOAL_KEY = 'nexus.goalCelebrated';
@@ -38,6 +41,32 @@ function writeSeen(ids: Iterable<string>) {
   } catch {
     /* fine — worst case an achievement is celebrated again on the next visit */
   }
+}
+
+/** A card per quest finished, and one more for finishing all three. */
+function questCards(diff: ReturnType<typeof diffProgress>): Celebration[] {
+  const cards: Celebration[] = diff.newQuests.map((q) => ({ id: nextId(), kind: 'quest' as const, questId: q.id, xp: QUEST_XP }));
+  if (diff.swept) cards.push({ id: nextId(), kind: 'sweep', xp: SWEEP_XP });
+  return cards;
+}
+
+/**
+ * A card for each achievement not celebrated before. A first clean sweep
+ * already has its own card, with confetti and its XP, so the "Clean sweep"
+ * medal is recorded quietly rather than announced a second time.
+ */
+function achievementCards(diff: ReturnType<typeof diffProgress>): Celebration[] {
+  if (!diff.newAchievements.length) return [];
+  const seen = readSeen() ?? new Set<string>();
+  const cards: Celebration[] = [];
+  for (const achievement of diff.newAchievements) {
+    if (seen.has(achievement.id)) continue;
+    seen.add(achievement.id);
+    if (achievement.id === 'questSweep' && diff.swept) continue;
+    cards.push({ id: nextId(), kind: 'achievement', achievement });
+  }
+  writeSeen(seen);
+  return cards;
 }
 
 let seq = 0;
@@ -178,16 +207,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
       queue.push({ id: nextId(), kind: 'streak', days: progress.streak.current });
     }
 
-    if (diff.newAchievements.length) {
-      const seen = readSeen() ?? new Set<string>();
-      for (const achievement of diff.newAchievements) {
-        if (seen.has(achievement.id)) continue;
-        queue.push({ id: nextId(), kind: 'achievement', achievement });
-        seen.add(achievement.id);
-      }
-      writeSeen(seen);
-    }
-
+    queue.push(...questCards(diff), ...achievementCards(diff));
     if (queue.length) set({ celebrations: [...get().celebrations, ...queue] });
   },
 
@@ -217,13 +237,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
     if (diff.levelsGained > 0) {
       queue.push({ id: nextId(), kind: 'level', level: progress.level, tierKey: progress.tier.key, tierChanged: diff.tierChanged });
     }
-    const seen = readSeen() ?? new Set<string>();
-    for (const achievement of diff.newAchievements) {
-      if (seen.has(achievement.id)) continue;
-      queue.push({ id: nextId(), kind: 'achievement', achievement });
-      seen.add(achievement.id);
-    }
-    writeSeen(seen);
+    queue.push(...questCards(diff), ...achievementCards(diff));
     if (queue.length) set({ celebrations: [...get().celebrations, ...queue] });
   },
 

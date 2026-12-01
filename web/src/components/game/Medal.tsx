@@ -1,6 +1,6 @@
 import {
   Award, CalendarHeart, CircleCheckBig, Crown, Flame, Footprints, Gem, Infinity as InfinityIcon,
-  ListChecks, Lock, Medal as MedalIcon, Moon, Mountain, RotateCcw, Sunrise, Target, Timer, TrendingUp, Trophy, Waves,
+  ListChecks, Lock, ScrollText, Sparkles, Medal as MedalIcon, Moon, Mountain, RotateCcw, Sunrise, Target, Timer, TrendingUp, Trophy, Waves,
   type LucideIcon,
 } from 'lucide-react';
 import type { Achievement, AchievementId } from '../../lib/progress';
@@ -27,6 +27,8 @@ const ICONS: Record<AchievementId, LucideIcon> = {
   level5: TrendingUp,
   level10: Mountain,
   level20: Gem,
+  questSweep: Sparkles,
+  quest25: ScrollText,
 };
 
 export const iconForAchievement = (id: AchievementId) => ICONS[id] ?? Award;

@@ -114,14 +114,12 @@ export function weeklyRecap(events: HistoryEvent[], options: RecapOptions = {}):
 
   for (const entry of ledger) {
     if (entry.day < from) {
-      xpBefore += entry.xp;
       anythingBefore = true;
       if (entry.day >= previousFrom && entry.kind !== 'focus') previousCompleted++;
       continue;
     }
     const day = byDate.get(entry.day);
     if (!day) continue;
-    day.xp += entry.xp;
     if (entry.kind === 'focus') {
       sessions++;
       if (entry.finished) {
@@ -147,6 +145,16 @@ export function weeklyRecap(events: HistoryEvent[], options: RecapOptions = {}):
   }
 
   const completed = days.reduce((sum, d) => sum + d.completed, 0);
+  // XP by day comes from the engine's day totals, which include the bonus
+  // quests paid — the events alone would come up short of the XP bar.
+  for (const [date, bucket] of Object.entries(progress.days)) {
+    if (date < from) {
+      xpBefore += bucket.xp;
+      continue;
+    }
+    const day = byDate.get(date);
+    if (day) day.xp = bucket.xp;
+  }
   const xp = days.reduce((sum, d) => sum + d.xp, 0);
   const focusMinutes = days.reduce((sum, d) => sum + d.focusMinutes, 0);
 

@@ -38,7 +38,7 @@ await page.locator('.progress-hud').click();
 await page.waitForTimeout(2500);
 check('the HUD opens the progress screen', page.url().endsWith('/progress'), page.url());
 const medals = await page.locator('.medal-card').count();
-check('every achievement is shown, locked or not', medals === 21, `${medals} medals`);
+check('every achievement is shown, locked or not', medals === 23, `${medals} medals`);
 const unlocked = await page.locator('.medal.is-unlocked').count();
 check('finishing one task unlocks the first', unlocked >= 1, `${unlocked} unlocked`);
 // Compare the numbers exactly. Reading the whole card's text would run the
