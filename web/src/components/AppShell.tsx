@@ -3,6 +3,7 @@ import { Activity, AlarmClock, BellOff, CalendarClock, CalendarRange, FolderTree
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { api, IS_DEMO, IS_ON_DEVICE } from '../lib/api';
+import { isNative } from '../lib/native/bridge';
 import { unlockAudio, isAudioUnlocked, onAudioUnlock } from '../lib/audio/player';
 import { useAlarms } from '../store/alarms';
 import { useAuth } from '../store/auth';
@@ -185,7 +186,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      {!audioReady && <AudioUnlockPrompt />}
+      {/* Not on a phone: there the OS plays the alarm, with nothing to unlock. */}
+      {!audioReady && !isNative() && <AudioUnlockPrompt />}
     </div>
   );
 }

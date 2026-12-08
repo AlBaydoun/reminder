@@ -207,6 +207,7 @@ export const en = {
     audioUnlock: 'Enable alarm sound',
     backgroundWarning:
       'Web alarms need this tab to stay open. Install Nexus to your home screen for the most reliable ringing.',
+    phoneNote: 'Your phone holds these alarms, so they ring with Nexus closed and the screen locked.',
   },
   repeat: {
     never: 'Never',
@@ -807,6 +808,11 @@ export const en = {
     hint: 'One task, nothing else. The countdown runs even if you switch tabs.',
   },
   health: {
+    phoneOff: 'Notifications are off for Nexus — switch them on in your phone\'s settings, under Apps',
+    phoneAsk: 'Nexus may not show notifications yet, so an alarm would go off unseen',
+    exactOn: 'Rings on the minute',
+    exactOff: 'Exact alarms are switched off — an alarm may ring up to fifteen minutes late',
+    phoneHeld: 'Held by your phone: rings with the app closed',
     title: 'Will your alarms reach you?',
     ready: 'Alarms are set up to reach you',
     notificationsOn: 'Notifications allowed',

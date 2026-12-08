@@ -262,19 +262,25 @@ export async function clearAllNativeAlarms() {
  * and an inexact alarm may land fifteen minutes late — useless here. When it
  * is missing the app says so rather than quietly becoming approximate.
  */
-export async function nativeAlarmPermissions(): Promise<{
+export async function nativeAlarmPermissions(ask = true): Promise<{
   notifications: boolean;
   exact: boolean;
   supported: boolean;
+  /** Refused outright: the OS will not show its prompt again. */
+  refused: boolean;
 }> {
   const LocalNotifications = await loadLocalNotifications();
-  if (!LocalNotifications) return { notifications: false, exact: false, supported: false };
+  if (!LocalNotifications) return { notifications: false, exact: false, supported: false, refused: false };
 
   const status = await LocalNotifications.checkPermissions();
   let notifications = status.display === 'granted';
-  if (!notifications && status.display === 'prompt') {
+  let refused = status.display === 'denied';
+  // Anything short of a flat refusal can still be asked: Android reports
+  // "prompt-with-rationale" after a first no, and will show its prompt again.
+  if (ask && !notifications && !refused) {
     const asked = await LocalNotifications.requestPermissions();
     notifications = asked.display === 'granted';
+    refused = asked.display === 'denied';
   }
 
   let exact = true;
@@ -288,7 +294,7 @@ export async function nativeAlarmPermissions(): Promise<{
       exact = true;
     }
   }
-  return { notifications, exact, supported: true };
+  return { notifications, exact, supported: true, refused };
 }
 
 /** Open the OS screen where exact alarms are switched back on. */

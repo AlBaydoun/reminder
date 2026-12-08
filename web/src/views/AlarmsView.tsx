@@ -9,6 +9,7 @@ import { unlockAudio } from '../lib/audio/player';
 import { describeRecurrence, formatWhen, fromLocalInputValue, toLocalInputValue } from '../lib/format';
 import type { Recurrence, Reminder } from '../lib/types';
 import { useAlarms } from '../store/alarms';
+import { isNative } from '../lib/native/bridge';
 import { useData } from '../store/data';
 import { useTranslation, useUi } from '../store/ui';
 
@@ -59,7 +60,7 @@ export function AlarmsView() {
       <header className="view__head">
         <div className="grow">
           <h1 className="view__title">{dict.reminder.alarms}</h1>
-          <p className="view__sub muted">{dict.reminder.backgroundWarning}</p>
+          <p className="view__sub muted">{isNative() ? dict.reminder.phoneNote : dict.reminder.backgroundWarning}</p>
         </div>
         <button className="btn btn-primary" onClick={() => setCreating(true)}>
           <Plus size={16} />

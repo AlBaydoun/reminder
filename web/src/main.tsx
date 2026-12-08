@@ -32,11 +32,20 @@ void nativeReady.then(async () => {
   await initNativeShell();
 });
 
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+const root = createRoot(container);
+const render = () =>
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+
+// A phone build waits the few milliseconds it takes to learn that it is on a
+// phone. Rendering first meant the first screens asked "is this native?"
+// before the answer existed, and showed the web's advice about keeping a tab
+// open to someone holding an app.
+if (IS_NATIVE_BUILD) void nativeReady.then(render, render);
+else render();
 
 // The very first interaction anywhere on the page is enough to satisfy the
 // browser's autoplay policy, so alarms can make sound later without the user

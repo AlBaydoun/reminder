@@ -43,6 +43,33 @@ const page = await webview.page();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
+/**
+ * Press a button on a screen that is Android's and not the app's — the
+ * permission prompt — by reading the screen's layout and tapping its centre.
+ */
+async function tapSystemButton(text, timeoutMs = 20000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    try {
+      adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml');
+      const xml = adb('shell', 'cat', '/sdcard/ui.xml');
+      const node = xml.split('<node').find((n) => new RegExp(`text="${text}"`).test(n));
+      const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+      if (bounds) {
+        const [x1, y1, x2, y2] = bounds.slice(1).map(Number);
+        adb('shell', 'input', 'tap', String((x1 + x2) / 2), String((y1 + y2) / 2));
+        return true;
+      }
+    } catch {
+      /* the layout cannot be read mid-animation; look again */
+    }
+    await new Promise((done) => setTimeout(done, 700));
+  }
+  return false;
+}
+const permission = () =>
+  page.evaluate(async () => (await window.Capacitor.Plugins.LocalNotifications.checkPermissions()).display);
+
 const shot = async (name) => writeFileSync(join(OUT, name), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 * 1024 * 1024 }));
 const plugins = () => page.evaluate(() => Object.keys(window.Capacitor?.Plugins ?? {}));
 const pending = () =>
@@ -55,6 +82,9 @@ if (await page.locator('.onboarding__skip').count()) await page.locator('.onboar
 await page.waitForTimeout(1500);
 check('opens into an empty workspace of its own', (await page.locator('.auth').count()) === 0 && (await page.locator('.demo-chip, .demo-notice').count()) === 0);
 check('has nothing scheduled to begin with', (await pending()).length === 0);
+const before = await permission();
+check('has not been allowed to notify yet', before !== 'granted', before);
+check('and has not nagged for it with nothing to deliver', !(await tapSystemButton('Allow', 3000)));
 
 console.log('setting an alarm');
 const title = 'Call the bank';
@@ -85,6 +115,27 @@ await page.locator('#alarm-when').fill(when);
 await page.locator('.modal__foot .btn-primary').click();
 await page.locator('.alarm-card').first().waitFor({ timeout: 15000 });
 check('the alarm is listed in the app', (await page.locator('.alarm-card').count()) === 1);
+
+// Now there is something to deliver, so the phone is asked. Answer it.
+await shot('permission-prompt.png');
+let answered = await tapSystemButton('Allow', 12000);
+if (!answered) {
+  // Reading the layout needs the screen to hold still, and an animated page
+  // behind the prompt can deny it that. Playwright's own driver does not care.
+  answered = await device.tap({ text: 'Allow' }, { timeout: 30000 }).then(() => true, () => false);
+}
+check('Android asks whether Nexus may notify', answered);
+let allowed = '';
+for (let i = 0; i < 20 && allowed !== 'granted'; i++) {
+  await page.waitForTimeout(500);
+  allowed = await permission();
+}
+check('and the answer is taken', allowed === 'granted', allowed);
+await page.locator('.health.is-ready').waitFor({ timeout: 10000 }).catch(() => undefined);
+const health = await page.locator('.health').innerText();
+check('the alarms screen says they will reach you', (await page.locator('.health.is-ready').count()) === 1, health.replace(/\n+/g, ' | '));
+check('in a phone\'s terms, not a browser tab\'s', !/tab|home screen|Install/i.test(health + (await page.locator('.view--alarms .view__sub').innerText())));
+check('with no prompt to unlock browser sound', (await page.locator('.audio-unlock').count()) === 0);
 
 // Not at the next 30-second poll: a phone put down straight away suspends the
 // app before that comes round.

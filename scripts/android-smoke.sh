@@ -15,9 +15,8 @@ mkdir -p "$out"
 
 adb install -r "$apk" || exit 1
 adb logcat -c
-# Android 13+ asks before an app may post notifications; answer for it so the
-# screenshot is of the app and not of a permission dialog.
-adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS || true
+# Notification permission is deliberately not granted here. Asking for it is
+# the app's job, and the device check answers the prompt the way a person would.
 adb shell am start -W -n "$pkg/.MainActivity" || exit 1
 
 # A web view on a software-rendered emulator takes its time.

@@ -5,6 +5,7 @@ import { isNative } from '../lib/native/bridge';
 import {
   cancelNativeAlarm,
   clearAllNativeAlarms,
+  nativeAlarmPermissions,
   syncNativeAlarms,
   type AlarmStrings,
 } from '../lib/native/alarms';
@@ -54,6 +55,10 @@ interface AlarmState {
   serverOffsetMs: number;
   running: boolean;
   notificationsGranted: boolean;
+  /** Phone only: the OS will not show its permission prompt again. */
+  notificationsRefused: boolean;
+  /** Phone only: false when Android may deliver an alarm late. */
+  exactAlarms: boolean;
 
   start(): void;
   stop(): void;
@@ -73,6 +78,8 @@ const vibrateTimers = new Map<string, number>();
 let tickTimer: number | undefined;
 let pollTimer: number | undefined;
 let stopWatchingReminders: (() => void) | undefined;
+/** The OS prompt is shown at most once per run without being asked for. */
+let askedForNotifications = false;
 
 function clearAudio(reminderId: string) {
   handles.get(reminderId)?.stop();
@@ -148,6 +155,8 @@ export const useAlarms = create<AlarmState>((set, get) => ({
   serverOffsetMs: 0,
   running: false,
   notificationsGranted: typeof Notification !== 'undefined' && Notification.permission === 'granted',
+  notificationsRefused: false,
+  exactAlarms: true,
 
   start() {
     if (get().running) return;
@@ -175,6 +184,9 @@ export const useAlarms = create<AlarmState>((set, get) => ({
     // The phone equivalent of the service-worker messages above: a Snooze or
     // Done pressed on a notification, including one that launched the app.
     if (isNative()) {
+      // What the phone currently allows. Looked at, not asked for: the prompt
+      // waits until there is an alarm to justify it.
+      void readNativePermissions(set, false);
       void attachNativeListeners({
         onAction: (action, reminderId) => void runAlarmAction(action, reminderId),
         onReceived: (reminderId) => {
@@ -185,7 +197,11 @@ export const useAlarms = create<AlarmState>((set, get) => ({
             ring(known, set, get, false);
           }
         },
-        onResume: () => void get().sync(),
+        onResume: () => {
+          // Coming back from the phone's settings is how a refusal gets fixed.
+          void readNativePermissions(set, false);
+          void get().sync();
+        },
       });
     }
 
@@ -236,6 +252,13 @@ export const useAlarms = create<AlarmState>((set, get) => ({
       // rings — the app will not be running when the alarm is due. Handing it
       // the schedule after every poll is what makes a closed-app alarm work.
       if (isNative()) {
+        // The first time there is an alarm to deliver, ask the phone for
+        // permission to show it. Scheduled without that, an alarm goes off on
+        // time and the OS throws the notification away.
+        if (upcoming.upcoming.length > 0 && !get().notificationsGranted && !askedForNotifications) {
+          askedForNotifications = true;
+          void readNativePermissions(set, true);
+        }
         void syncNativeAlarms(upcoming.upcoming, alarmStrings());
         // And the home screen, which cannot fetch anything for itself.
         void updateWidget(upcoming.upcoming);
@@ -252,6 +275,9 @@ export const useAlarms = create<AlarmState>((set, get) => ({
   },
 
   async requestNotifications() {
+    // On a phone the web's Notification object is absent or meaningless; the
+    // permission that counts is the operating system's.
+    if (isNative()) return readNativePermissions(set, true);
     if (typeof Notification === 'undefined') return false;
     if (Notification.permission === 'granted') {
       set({ notificationsGranted: true });
@@ -325,6 +351,25 @@ export const useAlarms = create<AlarmState>((set, get) => ({
     ring(reminder, set, get, false);
   },
 }));
+
+/** Bring the store's picture of the phone's permissions up to date. */
+async function readNativePermissions(
+  set: (partial: Partial<AlarmState>) => void,
+  ask: boolean,
+): Promise<boolean> {
+  try {
+    const result = await nativeAlarmPermissions(ask);
+    if (!result.supported) return false;
+    set({
+      notificationsGranted: result.notifications,
+      notificationsRefused: result.refused,
+      exactAlarms: result.exact,
+    });
+    return result.notifications;
+  } catch {
+    return false;
+  }
+}
 
 function onVisibility() {
   if (document.visibilityState === 'visible') void useAlarms.getState().sync();
