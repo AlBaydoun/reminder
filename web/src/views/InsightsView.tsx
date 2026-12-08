@@ -106,7 +106,7 @@ export function InsightsView() {
       {insights.length > 0 && <h2 className="insights-heading">{dict.charts.noticed}</h2>}
 
       {insights.length === 0 && duplicates.length === 0 ? (
-        !progress || progress.totals.completed === 0 ? <EmptyState icon={<Activity size={34} />} title={dict.insight.none} /> : null
+        !progress || progress.totals.completed === 0 ? <EmptyState art="chart" icon={<Activity size={34} />} title={dict.insight.none} /> : null
       ) : (
         <div className="insight-grid">
           {insights.map((insight, index) => {

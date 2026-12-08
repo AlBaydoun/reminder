@@ -70,7 +70,7 @@ export function AlarmsView() {
       <AlarmHealth />
 
       {sorted.length === 0 ? (
-        <EmptyState icon={<BellOff size={34} />} title={dict.reminder.noAlarms} />
+        <EmptyState art="bell" icon={<BellOff size={34} />} title={dict.reminder.noAlarms} />
       ) : (
         <div className="alarm-list">
           {sorted.map((reminder, index) => (

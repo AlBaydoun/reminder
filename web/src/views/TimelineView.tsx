@@ -38,7 +38,7 @@ export function TimelineView() {
   if (!forecast.length) {
     return (
       <div className="view view--timeline">
-        <EmptyState icon={<CalendarRange size={34} />} title={dict.common.empty} />
+        <EmptyState art="calendar" icon={<CalendarRange size={34} />} title={dict.common.empty} />
       </div>
     );
   }

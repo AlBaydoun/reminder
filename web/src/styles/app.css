@@ -2486,21 +2486,42 @@
 .medal__track { fill: none; stroke: color-mix(in srgb, var(--text) 10%, transparent); stroke-width: 3; }
 .medal__fill { fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 0.6s var(--ease-spring, ease-out); }
 .medal__face {
-  display: grid; place-items: center;
+  position: relative; display: grid; place-items: center;
   width: 78%; height: 78%; border-radius: 50%;
   color: var(--text-faint);
   background: color-mix(in srgb, var(--text) 5%, transparent);
 }
-.medal.is-unlocked .medal__face { color: #1a1430; }
-.medal--bronze { --medal: #e3a26a; --medal-2: #b8693a; }
-.medal--silver { --medal: #e6ecff; --medal-2: #9aa6c9; }
-.medal--gold { --medal: #ffe27a; --medal-2: #f0a51e; }
+/* The metals: a highlight, the metal itself, its shadow, and the engraving's ink. */
+.medal--bronze { --medal-hi: #ffd9b3; --medal: #d98f55; --medal-lo: #8a4a22; --medal-ink: #4f2a0e; }
+.medal--silver { --medal-hi: #ffffff; --medal: #c5cee8; --medal-lo: #7d88ad; --medal-ink: #333d5c; }
+.medal--gold { --medal-hi: #fff6c2; --medal: #ffc93c; --medal-lo: #c47a06; --medal-ink: #6b3f00; }
 .medal .medal__fill { stroke: var(--medal); }
-.medal.is-unlocked .medal__face {
-  background: radial-gradient(circle at 35% 30%, #fff 0%, var(--medal) 45%, var(--medal-2) 100%);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--medal) 45%, transparent), inset 0 -3px 6px rgba(0, 0, 0, 0.18);
-}
 .medal.is-locked .medal__fill { stroke: color-mix(in srgb, var(--medal) 70%, var(--text-faint)); }
+
+/* An earned medal is struck metal: a rim by rank, a brushed face, an engraved sign. */
+.medal.is-unlocked {
+  transform: perspective(340px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.22s var(--ease-out);
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)) drop-shadow(0 0 10px color-mix(in srgb, var(--medal) 35%, transparent));
+}
+.medal__rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.medal__groove { fill: none; stroke: var(--medal-lo); stroke-width: 1.2; opacity: 0.55; }
+.medal.is-unlocked .medal__face {
+  width: 70%; height: 70%; color: var(--medal-ink);
+  /* Brushed, like turned metal: light and dark quarters round the centre. */
+  background:
+    radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 0.55), transparent 55%),
+    conic-gradient(from 210deg, var(--medal-hi), var(--medal) 18%, var(--medal-lo) 36%, var(--medal) 55%, var(--medal-hi) 70%, var(--medal) 84%, var(--medal-hi));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), inset 0 -2px 4px rgba(0, 0, 0, 0.28);
+}
+/* Engraved: dark ink with a lit lower edge. */
+.medal.is-unlocked .medal__face svg { filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.55)); }
+/* The light it catches follows the pointer; at rest it sits upper left. */
+.medal__shine {
+  position: absolute; inset: 4%; border-radius: 50%; pointer-events: none; mix-blend-mode: soft-light;
+  background: radial-gradient(circle at var(--shine-x, 32%) var(--shine-y, 26%), rgba(255, 255, 255, 0.95), transparent 46%);
+}
+@media (prefers-reduced-motion: reduce) { .medal.is-unlocked { transform: none; transition: none; } }
 
 /* The HUD on Today */
 .progress-hud {
@@ -3657,3 +3678,28 @@
 }
 :root[data-motion='calm'] .chart__bar, :root[data-motion='calm'] .chart__wedge, :root[data-motion='calm'] .weekday-bar__fill,
 :root[data-motion='calm'] .workload__bar, :root[data-motion='calm'] .workload__over { animation: none; }
+
+/* ══ Empty-state drawings ══════════════════════════════════════════════════ */
+.empty-art { overflow: visible; margin-bottom: 4px; }
+.empty-art__shadow { fill: color-mix(in srgb, var(--text) 8%, transparent); }
+.empty-art__soft { fill: color-mix(in srgb, var(--accent-2) 22%, var(--bg-panel-solid)); }
+.empty-art__mid { fill: color-mix(in srgb, var(--accent-2) 42%, var(--bg-panel-solid)); }
+.empty-art__ghost { fill: color-mix(in srgb, var(--text) 12%, transparent); }
+.empty-art__dot { fill: var(--accent); }
+.empty-art__leaf { fill: var(--ok); }
+.empty-art__ink { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.empty-art__ink--thin { stroke-width: 2.6; stroke: rgba(255, 255, 255, 0.85); }
+:root[data-theme='light'] .empty-art__ink { stroke: #fff; }
+.empty-art__line { fill: none; stroke: var(--text-dim); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.empty-art__line--grad { stroke-width: 5; }
+.empty-art__line--thin { stroke-width: 2; }
+.empty-art__line--dotted { stroke-dasharray: 1 8; stroke-width: 3; stroke: var(--accent); }
+.empty-art__z { fill: var(--text-dim); font: 800 16px var(--font); }
+.empty-art__z--small { font-size: 11px; }
+.empty-art__spark { fill: var(--accent); animation: empty-spark 3.2s ease-in-out infinite; }
+.empty-art__float { animation: empty-float 4.5s ease-in-out infinite; }
+@keyframes empty-float { 50% { transform: translateY(-5px); } }
+@keyframes empty-spark { 0%, 100% { opacity: 0.25; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .empty-art__float, .empty-art__spark { animation: none; } .empty-art__spark { opacity: 0.8; } }
+:root[data-motion='calm'] .empty-art__float, :root[data-motion='calm'] .empty-art__spark { animation: none; }
+:root[data-motion='calm'] .empty-art__spark { opacity: 0.8; }

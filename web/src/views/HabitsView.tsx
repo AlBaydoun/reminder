@@ -54,7 +54,7 @@ export function HabitsView() {
       </header>
 
       {habits.length === 0 ? (
-        <EmptyState icon={<Repeat size={34} />} title={t.empty} hint={t.emptyHint} />
+        <EmptyState art="loop" icon={<Repeat size={34} />} title={t.empty} hint={t.emptyHint} />
       ) : (
         <div className="habit-grid">
           {habits.map((h, i) => (

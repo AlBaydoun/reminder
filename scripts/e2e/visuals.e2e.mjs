@@ -145,4 +145,42 @@ const later = await labelX();
 check('dragging turns the view', Math.abs(turned - before) > 30, `${Math.round(before)} → ${Math.round(turned)}px`);
 check('and it stays turned', Math.abs(later - turned) < Math.abs(turned - before) * 0.35, `${Math.round(turned)} → ${Math.round(later)}px`);
 
+// ── Empty screens are drawn, not blank ──────────────────────────────────
+await page.goto(`${BASE}garden`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('.empty-state', { timeout: 10000 });
+check('an empty garden has a drawing of one', (await page.locator('.empty-art--sprout').count()) === 1);
+await page.goto(`${BASE}habits`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('.empty-state', { timeout: 10000 });
+check('and so do habits', (await page.locator('.empty-art--loop').count()) === 1);
+const floats = await page.locator('.empty-art__float').evaluate((el) => getComputedStyle(el).animationName);
+check('it bobs gently', floats === 'empty-float', floats);
+await shot('visuals-empty');
+
+// ── Medals ──────────────────────────────────────────────────────────────
+await page.goto(`${BASE}list`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('.item-row', { timeout: 10000 });
+await page.waitForTimeout(800);
+await page.locator('.item-row').filter({ has: page.locator('.item-row__chevron--empty') }).first().locator('.item-row__check').click();
+for (let i = 0; i < 10; i++) {
+  await page.waitForTimeout(500);
+  const card = page.locator('.celebration-card, .levelup');
+  if (await card.count()) await card.first().click().catch(() => undefined);
+}
+await page.goto(`${BASE}progress`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('.medal-grid', { timeout: 10000 });
+await page.waitForTimeout(1500);
+const earned = page.locator('.medal-grid .medal.is-unlocked').first();
+check('an earned medal is struck in metal', (await earned.locator('.medal__rim path').count()) === 1 && (await earned.locator('.medal__shine').count()) === 1);
+check('a locked one still shows how close it is', (await page.locator('.medal-grid .medal.is-locked .medal__fill').count()) > 10);
+await earned.scrollIntoViewIfNeeded();
+const medal = await earned.boundingBox();
+await page.mouse.move(medal.x + medal.width * 0.85, medal.y + medal.height * 0.2);
+await page.waitForTimeout(300);
+const tilt = await earned.evaluate((el) => el.style.getPropertyValue('--tilt-y'));
+check('it tips toward the pointer', parseFloat(tilt) > 4, tilt);
+await shot('visuals-medal');
+await page.mouse.move(2, 2);
+await page.waitForTimeout(200);
+check('and settles when the pointer leaves', (await earned.evaluate((el) => el.style.getPropertyValue('--tilt-y'))) === '');
+
 await finish(browser, errors, failures, 'VISUALS HOLD');

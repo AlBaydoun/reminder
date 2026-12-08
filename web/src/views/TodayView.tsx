@@ -214,7 +214,7 @@ export function TodayView() {
       </div>
 
       {nothingDue && (
-        <EmptyState icon={<Sun size={34} />} title={dict.today.nothingDue} hint={dict.app.tagline} />
+        <EmptyState art="clear" icon={<Sun size={34} />} title={dict.today.nothingDue} hint={dict.app.tagline} />
       )}
     </div>
   );

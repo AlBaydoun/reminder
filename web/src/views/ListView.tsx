@@ -142,6 +142,7 @@ export function ListView() {
 
         {rows.length === 0 && (
           <EmptyState
+            art="folder"
             icon={<FolderTree size={34} />}
             title={dict.common.empty}
             hint={dict.item.isCategoryAndTask}

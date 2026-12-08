@@ -43,7 +43,7 @@ export function GalaxyView() {
   if (!nodes.length) {
     return (
       <div className="view view--galaxy">
-        <EmptyState icon={<Sparkles size={34} />} title={dict.galaxy.empty} />
+        <EmptyState art="folder" icon={<Sparkles size={34} />} title={dict.galaxy.empty} />
       </div>
     );
   }

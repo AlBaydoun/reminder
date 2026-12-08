@@ -70,7 +70,7 @@ export function GardenView() {
         {!progress ? (
           <div className="garden-loading"><Spinner size={24} /></div>
         ) : planted.length === 0 ? (
-          <EmptyState icon={<Sprout size={34} />} title={dict.garden.empty} hint={dict.garden.emptyHint} />
+          <EmptyState art="sprout" icon={<Sprout size={34} />} title={dict.garden.empty} hint={dict.garden.emptyHint} />
         ) : (
           <Suspense fallback={<div className="garden-loading"><Spinner size={24} /></div>}>
             <GardenScene

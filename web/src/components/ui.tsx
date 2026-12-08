@@ -1,3 +1,4 @@
+import { EmptyArt, type EmptyArtKind } from './EmptyArt';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
@@ -65,11 +66,14 @@ export function Spinner({ size = 18 }: { size?: number }) {
 
 export function EmptyState({
   icon,
+  art,
   title,
   hint,
   action,
 }: {
   icon: ReactNode;
+  /** A drawing for this screen, shown instead of the icon. */
+  art?: EmptyArtKind;
   title: string;
   hint?: string;
   action?: ReactNode;
@@ -81,7 +85,7 @@ export function EmptyState({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      <div className="empty-state__icon">{icon}</div>
+      {art ? <EmptyArt kind={art} /> : <div className="empty-state__icon">{icon}</div>}
       <p className="empty-state__title">{title}</p>
       {hint && <p className="empty-state__hint muted">{hint}</p>}
       {action}

@@ -32,7 +32,7 @@ export function FocusView() {
   if (!list.length) {
     return (
       <div className="view view--focus">
-        <EmptyState icon={<Target size={34} />} title={dict.focus.nothing} />
+        <EmptyState art="target" icon={<Target size={34} />} title={dict.focus.nothing} />
       </div>
     );
   }

@@ -158,6 +158,7 @@ export function CardsView() {
           </div>
         ) : (
           <EmptyState
+            art="cards"
             icon={<Layers size={34} />}
             title={deck.length ? dict.cards.allDone : dict.cards.empty}
             hint={

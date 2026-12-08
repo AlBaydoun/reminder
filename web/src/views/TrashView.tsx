@@ -25,7 +25,7 @@ export function TrashView() {
   if (!deleted.length) {
     return (
       <div className="view view--trash">
-        <EmptyState icon={<Trash2 size={34} />} title={dict.trash.empty} />
+        <EmptyState art="bin" icon={<Trash2 size={34} />} title={dict.trash.empty} />
       </div>
     );
   }

@@ -67,7 +67,7 @@ export function PlanView() {
             <p className="view__sub muted">{dict.plan.subtitle}</p>
           </div>
         </header>
-        <EmptyState icon={<CalendarClock size={34} />} title={dict.plan.nothing} />
+        <EmptyState art="calendar" icon={<CalendarClock size={34} />} title={dict.plan.nothing} />
       </div>
     );
   }

@@ -29,7 +29,7 @@ date, a repeat rule, notes and sketches.
 | **Reasoning** | A ranked focus queue that explains *why* each item is where it is, workload forecasting against your daily capacity, dependency-cycle detection, near-duplicate detection, and auto-categorisation learned from your own tree. |
 | **Handwriting** | Write a task by hand and it stays handwritten — the ink is the row. The transcription becomes the title, so it is searchable, completable, schedulable and voice-addressable like any typed entry. Read by the browser's own engine where one exists, and by a built-in reader everywhere else. |
 | **Brushes & fonts** | Fifteen brushes — fineliner, ballpoint, fountain, calligraphy, brush pen, marker, pencil, charcoal, crayon, highlighter, airbrush, neon, dashed, ribbon, eraser — driven by pressure, tilt and speed, each in any colour you choose. Forty-one typefaces for the canvas text tool and the interface. Draw a checkmark to complete a task, a star to pin it, a strike to delete it. |
-| **3D Galaxy** | Categories as living worlds. Size tracks how much is inside, a ring shows completion, overdue worlds pulse, and tasks orbit as moons. |
+| **3D Galaxy** | Categories as worlds around a sun: banded gas giants, rocky worlds with seas and ice caps, marbled icy ones, each painted by a shader from its category's colour and lit from the sun with a day side, a night side and an atmosphere. Size tracks how much is inside, a ring shows completion, overdue worlds glow red, and tasks orbit as moons. |
 | **Backups** | A full copy of every account is written every night, plus a byte-exact database snapshot. Rotation, restore-with-safety-copy, manual export and import. |
 | **Works offline** | Lose the network and the app carries on: your tasks are there, the reasoning is computed on the device, and changes queue up and send themselves when you are back. Made for the train, the basement and the plane. |
 | **Plans your day** | Not a ranked list — a timetable. Alarms are appointments, demanding work gets your sharpest hours (learned from when you actually finish things), and whatever will not fit is named rather than discovered at midnight. |
@@ -46,6 +46,8 @@ date, a repeat rule, notes and sketches.
 | **Weekly recap** | Your week told as stories: what you finished against the week before, your best day, focus time, where the work went, your busiest hour, XP and new achievements. Tap to move, hold to pause, swipe down to close. |
 | **Habits** | Every repeating task gets a card: this month's hit rate as a ring, the week as seven dots (tap today's to do it), a 12-week strip, and a streak that a day early or late does not break. |
 | **Priorities** | An urgent/important grid. Drag a task to another square and only the field that changes moves: priority up or down, or the due date to today or a week out. Undo included. |
+| **Living sky** | The top of Today is a sky that keeps the time: dawn, day, dusk and night, the sun crossing from six to eighteen, then stars and the moon in tonight's real phase. |
+| **Charts** | Insights shows the last 12 weeks, a 24-hour dial of when you finish things, your days of the week and a ring of where the work went. Timeline is a workload chart against your daily capacity, with anything over it hatched in red. |
 | **Year heatmap** | Every day of the year, shaded against your own daily goal, with a tooltip per day, keyboard navigation and a table view. |
 | **Themes & icons** | Six colour themes, each contrast-checked in dark and light, plus an icon picker searchable in all three languages. |
 | **Introduction** | A five-slide swipeable tour for new accounts that ends by choosing a daily goal. It can be replayed from Settings. |
@@ -147,6 +149,8 @@ npm run test:habits   # schedules, early/late completions, streaks, rates
 npm run test:matrix   # urgent/important: every move lands where it is dropped
 npm run test:quests   # quests: same day same quests, fair pool, bonus agrees everywhere
 npm run test:boss     # the weekly boss: rotation, health, damage, history
+npm run test:sky      # the sky over Today: sun and moon paths, real moon phase
+npm run test:stats    # the numbers behind the Insights charts
 npm run test:sounds   # every alarm tone is loud, prompt and well-formed
 npm run typecheck
 ```
@@ -162,8 +166,10 @@ npm run e2e                                           # another
 They cover progress, celebrations, swipe cards, the garden and companion
 (checking that WebGL actually drew), the introduction and recap (including
 right-to-left), habits, the heatmap and the matrix, themes and icons, daily
-quests, the weekly boss, and the focus sounds (each one checked for actual
-sound, through an analyser on the output).
+quests, the weekly boss, the focus sounds (each one checked for actual
+sound, through an analyser on the output), the charts, and the look of
+things: the sky, the Galaxy's shaders (no compile errors, a sun and several
+colours on the canvas), medals and empty-state drawings.
 Playwright is not a dependency; point `PLAYWRIGHT_PATH` at an install.
 
 ---
@@ -552,7 +558,8 @@ web/
         widget.ts          pushes the next alarm to the home screen
     store/                 auth, data, ui, alarms, voice, focusSession,
                            progress (XP and celebrations), stories
-    three/                 galaxy, nebula, focus crystal, garden, companion
+    three/                 galaxy and its planet shaders, nebula, focus crystal,
+                           garden, companion
     components/game/       HUD, medals, tier emblems, celebrations, heatmap,
                            recap prompt, count-up numbers
     views/                 today, plan, cards, progress, garden, habits,
@@ -570,6 +577,8 @@ web/
       quests.ts            the quest pool, how a day's three are drawn and measured
       boss.ts              the week's boss, its health and the damage done
       audio/soundscape.ts  focus sounds, synthesized; an analyser feeds the meter
+      sky.ts               the sky over Today: sun, moon, colours, moon phase
+      stats.ts             weekly totals, rhythm and category shares for the charts
       api.ts               picks the backend at build time
       serverApi.ts         talks to the Node server
       demo/                the whole backend, in the browser (Pages build)
