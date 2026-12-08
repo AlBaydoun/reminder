@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { Activity, AlarmClock, BellOff, CalendarClock, CalendarRange, FolderTree, Layers, LayoutGrid, LogOut, Mic, Moon, Orbit, PenLine, Repeat, RotateCcw, Search, Settings, Sprout, Sun, Sunrise, Target, Trash2, Trophy } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { api, IS_DEMO } from '../lib/api';
+import { api, IS_DEMO, IS_ON_DEVICE } from '../lib/api';
 import { unlockAudio, isAudioUnlocked, onAudioUnlock } from '../lib/audio/player';
 import { useAlarms } from '../store/alarms';
 import { useAuth } from '../store/auth';
@@ -123,7 +123,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <RotateCcw size={19} />
               <span className="rail__label">{dict.demo.reset}</span>
             </button>
-          ) : (
+          ) : IS_ON_DEVICE ? null : (
+            // A phone that keeps its own data has no account to sign out of,
+            // and "signing out" of local storage would mean erasing it.
             <button className="rail__item" onClick={() => void signOut()} title={dict.nav.signOut}>
               <LogOut size={19} />
               <span className="rail__label">{dict.nav.signOut}</span>

@@ -158,6 +158,33 @@ const item = (partial: Partial<Item> & { id: string; title: string }): Item => (
 });
 
 /**
+ * A phone that keeps its own data starts with nothing in it. No sample tasks
+ * to delete, and above all no invented history: a level and a streak the
+ * person did not earn would make every number after it a lie.
+ */
+export function emptyState(locale: User['locale'] = 'en'): DemoState {
+  return {
+    user: {
+      id: 'device-user',
+      email: '',
+      name: '',
+      locale,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      settings: { dailyCapacityMinutes: 240, workStartHour: 9, workEndHour: 19 },
+      createdAt: nowIso(),
+    },
+    items: [],
+    reminders: [],
+    drawings: [],
+    sounds: [],
+    activity: [],
+    backups: [],
+    undo: {},
+    lastNightlyAt: null,
+  };
+}
+
+/**
  * The demo opens on a workspace that already shows the central idea: "Cars"
  * has children so it reads as a category, "Clean the kitchen" has none so it
  * reads as a task, and both are the same kind of row. Dates are relative to

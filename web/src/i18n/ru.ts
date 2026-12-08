@@ -374,6 +374,7 @@ export const ru: Dictionary = {
     restored: 'Восстановлено: {items} элементов, {reminders} будильников, {drawings} набросков',
     import: 'Импортировать файл копии',
     exportNow: 'Экспортировать всё',
+    savedTo: 'Сохранено в {where}',
     missing: 'Файл отсутствует на сервере',
     modeReplace: 'Заменить всё',
     modeMerge: 'Объединить с текущим',
@@ -415,6 +416,9 @@ export const ru: Dictionary = {
     restore: 'Восстановить',
     deleteForever: 'Удалить навсегда',
     deleteForeverConfirm: 'Удалить «{title}» навсегда? Это необратимо.',
+  },
+  device: {
+    stored: 'Хранится на этом телефоне. Никуда ничего не отправляется, поэтому время от времени сохраняйте копию.',
   },
   demo: {
     badge: 'Демо',

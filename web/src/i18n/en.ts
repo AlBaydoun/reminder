@@ -378,6 +378,7 @@ export const en = {
     restored: 'Restored {items} items, {reminders} alarms, {drawings} sketches',
     import: 'Import a backup file',
     exportNow: 'Export everything',
+    savedTo: 'Saved to {where}',
     missing: 'File missing from server',
     modeReplace: 'Replace everything',
     modeMerge: 'Merge into what is here',
@@ -419,6 +420,9 @@ export const en = {
     restore: 'Restore',
     deleteForever: 'Delete forever',
     deleteForeverConfirm: 'Permanently delete "{title}"? This cannot be undone.',
+  },
+  device: {
+    stored: 'Kept on this phone. Nothing is sent anywhere, so export a copy now and then.',
   },
   demo: {
     badge: 'Demo',

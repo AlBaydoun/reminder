@@ -18,7 +18,9 @@ import { useEffect, useRef, useState } from 'react';
 import { FontPicker } from '../components/FontPicker';
 import { SoundPicker } from '../components/SoundPicker';
 import { Segmented, Spinner, Toggle } from '../components/ui';
-import { api } from '../lib/api';
+import { api, IS_ON_DEVICE } from '../lib/api';
+import { isNative } from '../lib/native/bridge';
+import { saveExportToDevice } from '../lib/native/export';
 import { formatBytes } from '../lib/text';
 import { formatWhen } from '../lib/format';
 import { DEFAULT_CANVAS_FONT } from '../lib/fonts';
@@ -88,7 +90,7 @@ export function SettingsView() {
           <label htmlFor="set-name">{dict.auth.name}</label>
           <input id="set-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <p className="faint">{user?.email}</p>
+        <p className="faint">{IS_ON_DEVICE ? dict.device.stored : user?.email}</p>
         <button className="btn btn-primary" onClick={() => void saveProfile({ name })}>
           <Save size={15} />
           {dict.common.save}
@@ -369,10 +371,27 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
           {busy ? <Spinner size={14} /> : <Save size={15} />}
           {dict.backup.createNow}
         </button>
-        <a className="btn" href={api.exportUrl()} download>
-          <Download size={15} />
-          {dict.backup.exportNow}
-        </a>
+        {isNative() ? (
+          // A web view has no downloads, so the app writes the file itself.
+          <button
+            className="btn"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const saved = await saveExportToDevice(api.exportUrl());
+                if (saved) toast(dict.backup.savedTo.replace('{where}', saved.where), 'success');
+              })
+            }
+          >
+            <Download size={15} />
+            {dict.backup.exportNow}
+          </button>
+        ) : (
+          <a className="btn" href={api.exportUrl()} download>
+            <Download size={15} />
+            {dict.backup.exportNow}
+          </a>
+        )}
         <button className="btn" onClick={() => fileInput.current?.click()} disabled={busy}>
           <Upload size={15} />
           {dict.backup.import}

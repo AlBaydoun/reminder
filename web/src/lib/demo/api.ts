@@ -1,3 +1,5 @@
+import { detectLocale } from '../../i18n';
+import { IS_ON_DEVICE } from '../mode';
 import { similarity } from '../text';
 import type {
   BackupRecord,
@@ -32,6 +34,7 @@ import {
 import {
   clearAll,
   deleteBlob,
+  emptyState,
   forgetSoundUrl,
   newId,
   nowIso,
@@ -96,7 +99,7 @@ async function load(): Promise<DemoState> {
         // Private-browsing modes can refuse IndexedDB entirely; fall back to
         // a session-only workspace rather than showing a broken app.
       }
-      const next = stored ?? seedState();
+      const next = stored ?? (IS_ON_DEVICE ? emptyState(detectLocale()) : seedState());
       if (!stored) {
         try {
           await writeState(next);

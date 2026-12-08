@@ -28,7 +28,9 @@ export function TodayView() {
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
     const key = hour < 12 ? 'greetingMorning' : hour < 18 ? 'greetingAfternoon' : 'greetingEvening';
-    return dict.today[key].replace('{name}', user?.name || '');
+    const name = user?.name?.trim();
+    // With no name to use, drop the comma that was waiting for one.
+    return name ? dict.today[key].replace('{name}', name) : dict.today[key].replace(/[,،]?\s*\{name\}/, '');
   }, [dict, user?.name]);
 
   const now = Date.now();

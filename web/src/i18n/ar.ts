@@ -373,6 +373,7 @@ export const ar: Dictionary = {
     restored: 'تمت استعادة {items} عنصر و{reminders} منبّه و{drawings} رسم',
     import: 'استيراد ملف نسخة',
     exportNow: 'تصدير كل شيء',
+    savedTo: 'حُفظ في {where}',
     missing: 'الملف مفقود من الخادم',
     modeReplace: 'استبدال كل شيء',
     modeMerge: 'دمج مع الموجود',
@@ -414,6 +415,9 @@ export const ar: Dictionary = {
     restore: 'استعادة',
     deleteForever: 'حذف نهائي',
     deleteForeverConfirm: 'حذف «{title}» نهائياً؟ لا يمكن التراجع عن هذا.',
+  },
+  device: {
+    stored: 'محفوظ على هذا الهاتف. لا يُرسل أي شيء إلى أي مكان، لذا صدِّر نسخة من حين لآخر.',
   },
   demo: {
     badge: 'عرض تجريبي',

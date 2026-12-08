@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
-import { IS_DEMO } from './lib/api';
+import { IS_LOCAL } from './lib/api';
 import { setSoundUrlResolver, unlockAudio } from './lib/audio/player';
 import { initNative, IS_NATIVE_BUILD, isNative } from './lib/native/bridge';
 import { apiUrl } from './lib/native/endpoint';
@@ -11,8 +11,10 @@ import './styles/app.css';
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element is missing from index.html');
 
-if (IS_DEMO) {
-  // Uploaded alarm sounds are blob URLs held by the in-browser backend.
+if (IS_LOCAL) {
+  // Uploaded alarm sounds are blob URLs held by the in-app backend. This has
+  // to come before the phone check: a phone that keeps its own data has no
+  // server to fetch a sound from.
   void import('./lib/demo/api').then(({ demoSoundUrl }) => setSoundUrlResolver(demoSoundUrl));
 } else if (IS_NATIVE_BUILD) {
   // The phone build talks to a server on another origin, so a sound's URL has
