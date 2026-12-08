@@ -1,0 +1,161 @@
+name: Build the phone apps
+
+# Builds the Android and iOS apps from the same web bundle and attaches them to
+# the run, so getting an installable app does not depend on having Android
+# Studio or a Mac to hand.
+#
+# Both are built with no server address, which means they keep their data on
+# the phone (see `web/src/lib/mode.ts`). Neither is a store build: the APK is
+# debug-signed, and the iOS app is left unsigned because signing it takes an
+# Apple account, which is the owner's to use and not something to keep here.
+
+on:
+  push:
+    branches:
+      - main
+      - claude/todo-reminder-app-q5ki65
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes the build before it pointless.
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the phone bundle
+        run: npm run build:mobile
+
+      - name: Check it opens like a fresh install
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node scripts/phone-build-check.mjs
+
+      - name: Copy it into the Android project
+        run: npm --workspace web exec cap sync android
+
+      - name: Build the APK
+        working-directory: web/android
+        run: ./gradlew assembleDebug --no-daemon --console=plain
+
+      - name: Name it
+        run: |
+          mkdir -p out
+          cp web/android/app/build/outputs/apk/debug/app-debug.apk out/nexus-android.apk
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-android
+          path: out/nexus-android.apk
+          if-no-files-found: error
+
+      # "It builds" says nothing about whether it starts. Install it in an
+      # emulator, open it, and fail if the process is gone a little later.
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start it in an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash scripts/android-smoke.sh out/nexus-android.apk out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nexus-android-first-launch
+          path: |
+            out/*.png
+            out/logcat.txt
+          if-no-files-found: warn
+
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the phone bundle
+        run: npm run build:mobile
+
+      - name: Copy it into the iOS project
+        run: npm --workspace web exec cap sync ios
+
+      # Built for a real device, but unsigned: signing needs an Apple account.
+      - name: Build the app
+        working-directory: web/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -list
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 60
+
+      - name: Package it as an unsigned .ipa
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/App.app"
+          test -d "$app"
+          # The web bundle has to be inside, or the app opens on a blank page.
+          test -f "$app/public/index.html"
+          mkdir -p out/Payload
+          cp -R "$app" out/Payload/
+          (cd out && zip -qry nexus-ios-unsigned.ipa Payload && rm -rf Payload)
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-ios-unsigned
+          path: out/nexus-ios-unsigned.ipa
+          if-no-files-found: error

@@ -118,19 +118,38 @@ npm run mobile:ios             # open it in Xcode (macOS only)
 The platform projects are committed, so a clone can build the app without
 running any Capacitor scaffolding.
 
-Point the app at your server before building, or it has nowhere to talk to:
+Built like that, the app keeps everything **on the phone**: it opens straight
+into an empty workspace, stores it in the app's own database, and never asks
+for an account. Nothing leaves the device, so there is no sync and the only
+backup is the one you take — Settings → Export writes a JSON file to
+`Documents/Nexus`, where the Files app can see it.
+
+To sync with your own server instead, name it at build time:
 
 ```bash
 VITE_API_BASE=https://nexus.example.com npm run mobile:sync
 ```
 
-Leaving it unset is fine too — the app asks for a server address on first run
-and remembers it. Your server needs to allow the app's origin, which it does by
-default; see `NATIVE_ORIGINS` under Configuration.
+Your server needs to allow the app's origin, which it does by default; see
+`NATIVE_ORIGINS` under Configuration. The choice is made when the app is built,
+not inside it: there is no screen for typing a server address.
 
-Requirements are the ordinary ones: Android Studio with an SDK of API 35 or
-newer for Android, and Xcode on a Mac for iOS. Building an iOS app anywhere but
-macOS is not possible, which is why only the Android build is verified here.
+Requirements are the ordinary ones: Android Studio with an SDK of API 36 for
+Android, and Xcode on a Mac for iOS. Without either, `.github/workflows/mobile.yml`
+builds both on every push and attaches them to the run:
+
+- **`nexus-android`** — a debug-signed APK that installs directly on a phone
+  (allow installs from your browser or file manager when Android asks). The
+  same job boots it in an emulator and keeps a screenshot, so "it builds" also
+  means "it starts".
+- **`nexus-ios-unsigned`** — an unsigned `.ipa`. Apple does not let an app run
+  on an iPhone without a signature from an Apple account, so this needs one
+  more step that only you can do: open the project in Xcode and pick your team,
+  or re-sign the `.ipa` with a sideloading tool and your Apple ID.
+
+`npm run build:mobile && node scripts/phone-build-check.mjs` opens the phone
+bundle in a browser the way a fresh install opens it, and checks that it starts
+empty, asks nothing of a server and keeps what you add across a restart.
 
 ### Tests
 
@@ -195,7 +214,7 @@ Build-time, for the phone app:
 
 | Variable | Default | Notes |
 |---|---|---|
-| `VITE_API_BASE` | *(asked at first run)* | The server the phone app talks to. Baked in when set; otherwise entered in the app and remembered. |
+| `VITE_API_BASE` | *(none: keep data on the phone)* | The server the phone app syncs with, baked in at build time. Left unset, the app stores everything on the device and needs no account. |
 | `VITE_NATIVE` | `false` | Set by `npm run build:mobile`. Selects the phone bundle: no service worker, absolute API URLs, OS-scheduled alarms. |
 
 ---

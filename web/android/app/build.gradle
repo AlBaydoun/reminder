@@ -7,7 +7,9 @@ android {
         applicationId "app.nexus.reminder"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        // Android refuses to install an older build over a newer one, so each
+        // CI build counts up; a build on someone's own machine is 1.
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,7 +18,28 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        // Every machine normally invents its own debug key, and Android will
+        // not install an update signed by a different key than the app it
+        // replaces. For an app that keeps its data on the phone that means
+        // "uninstall first", which means losing the data. So the debug key is
+        // one fixed key, kept here, and a build from any machine updates a
+        // build from any other.
+        //
+        // It is a debug key and is public on purpose. It proves only that two
+        // builds came from this repository's recipe, not who built them — a
+        // store release needs a private key of its own.
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
