@@ -25,24 +25,21 @@ const OUT = process.argv[2] ?? '.';
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 const { check, failures } = checker();
 
-// A web view announces itself on a socket named after its process.
-const pid = adb('shell', 'pidof', PKG).trim().split(/\s+/)[0];
-if (!pid) {
+if (!adb('shell', 'pidof', PKG).trim()) {
   console.error('The app is not running.');
   process.exit(1);
 }
-adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
 
-const { chromium } = await loadPlaywright();
-const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
-const page = browser
-  .contexts()
-  .flatMap((context) => context.pages())
-  .find((candidate) => candidate.url().startsWith('https://localhost'));
-if (!page) {
-  console.error('No page found in the app\'s web view.');
+// Playwright's Android mode, because a web view is not quite a browser: it
+// refuses the housekeeping a normal connection starts with.
+const { _android: android } = await loadPlaywright();
+const [device] = await android.devices();
+if (!device) {
+  console.error('No Android device reachable through adb.');
   process.exit(1);
 }
+const webview = await device.webView({ pkg: PKG }, { timeout: 60000 });
+const page = await webview.page();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 
@@ -128,6 +125,6 @@ check('no plugin was mistaken for a promise', unimplemented.length === 0, unimpl
 check('the app did not crash', !/FATAL EXCEPTION/.test(log));
 check('no page errors', errors.length === 0, errors.slice(0, 2).join(' | '));
 
-await browser.close().catch(() => undefined);
+await device.close().catch(() => undefined);
 console.log(failures() ? `\n${failures()} failed` : '\nall passed');
 process.exit(failures() ? 1 : 0);
