@@ -86,4 +86,63 @@ check('with no sideways scrolling', overflow <= 1, `${overflow}px`);
 await shot('visuals-phone-list');
 await page.setViewportSize({ width: 1280, height: 900 });
 
+// ── The Galaxy ──────────────────────────────────────────────────────────
+const shaderErrors = [];
+page.on('console', (message) => {
+  if (/THREE\.WebGLProgram|shader error|WebGL: INVALID/i.test(message.text())) shaderErrors.push(message.text().slice(0, 200));
+});
+await page.goto(`${BASE}galaxy`, { waitUntil: 'domcontentloaded' });
+await page.waitForSelector('.galaxy-label', { timeout: 20000 });
+await page.waitForTimeout(5000);
+check('the Galaxy draws its worlds without a shader error', shaderErrors.length === 0, shaderErrors[0] ?? '');
+
+// What is on the canvas: a dark sky with bright, coloured things in it.
+const canvasPng = await page.locator('.view--galaxy canvas, canvas').first().screenshot();
+const pixels = await page.evaluate(async (b64) => {
+  const img = new Image();
+  img.src = `data:image/png;base64,${b64}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const { data } = ctx.getImageData(0, 0, c.width, c.height);
+  let bright = 0;
+  let warm = 0;
+  const hues = new Set();
+  for (let i = 0; i < data.length; i += 16) {
+    const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max > 150) bright++;
+    if (r > 220 && g > 170 && b < 190 && r - b > 50) warm++;
+    if (max > 110 && max - min > 60) hues.add(max === r ? 'r' : max === g ? 'g' : 'b');
+  }
+  return { bright, warm, hues: [...hues].sort().join('') };
+}, canvasPng.toString('base64'));
+// One sample in four pixels each way is read, so 60 samples is a warm, bright
+// patch of about a thousand pixels: a disc some 35px across at the least.
+check('there is a sun at the centre', pixels.warm >= 60, `${pixels.warm} warm bright samples`);
+check('and worlds in more than one colour', pixels.hues.length >= 2 && pixels.bright > 600, `hues ${pixels.hues}, ${pixels.bright} bright samples`);
+
+const labels = await page.locator('.galaxy-label').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+check('every world is named at a readable size', labels.length >= 4 && labels.every((h) => h >= 22), `${labels.length} labels, smallest ${Math.round(Math.min(...labels))}px`);
+await shot('visuals-galaxy');
+
+// An orbit stays where it is put (the camera used to drift home again).
+const labelX = () => page.locator('.galaxy-label').first().evaluate((el) => el.getBoundingClientRect().x);
+const before = await labelX();
+const stage = await page.locator('canvas').first().boundingBox();
+await page.mouse.move(stage.x + stage.width * 0.5, stage.y + stage.height * 0.75);
+await page.mouse.down();
+await page.mouse.move(stage.x + stage.width * 0.72, stage.y + stage.height * 0.75, { steps: 12 });
+await page.mouse.up();
+await page.waitForTimeout(900);
+const turned = await labelX();
+await page.waitForTimeout(2600);
+const later = await labelX();
+check('dragging turns the view', Math.abs(turned - before) > 30, `${Math.round(before)} → ${Math.round(turned)}px`);
+check('and it stays turned', Math.abs(later - turned) < Math.abs(turned - before) * 0.35, `${Math.round(turned)} → ${Math.round(later)}px`);
+
 await finish(browser, errors, failures, 'VISUALS HOLD');

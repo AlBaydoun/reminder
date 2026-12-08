@@ -1017,7 +1017,9 @@
   border: 1px solid rgba(140, 155, 255, 0.22);
   backdrop-filter: blur(8px);
   color: #eef1ff;
-  font-size: 13px;
+  /* Hung a fixed distance under its world, whatever the zoom. */
+  margin-top: 40px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1028,6 +1030,12 @@
 .galaxy-label__count {
   font-size: 11px;
   opacity: 0.7;
+}
+/* On a phone the worlds are small and close together: smaller names, and the
+   count only for the world you have picked. */
+@media (max-width: 720px) {
+  .galaxy-label { font-size: 11px; padding: 3px 8px; gap: 4px; margin-top: 30px; }
+  .galaxy-label:not(.is-selected) .galaxy-label__count { display: none; }
 }
 
 /* ── Voice ──────────────────────────────────────────────────────────────── */

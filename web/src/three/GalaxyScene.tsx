@@ -1,9 +1,10 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls, Stars } from '@react-three/drei';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Nebula } from './Nebula';
+import { atmosphereShader, planetShader, planetUniforms, ringShader, seedFrom, sunShader } from './planetShaders';
 import type { TreeNode } from '../store/data';
 import { colorFromString } from '../lib/text';
 
@@ -13,7 +14,16 @@ import { colorFromString } from '../lib/text';
  * much is inside it, its ring shows completion, and an overdue world pulses
  * red, so the shape of your workload is readable at a glance from across
  * the room.
+ *
+ * The worlds circle a sun, and are lit by it: each has a day side and a
+ * night side, a surface painted from its category's colour (see
+ * planetShaders), and an atmosphere that brightens when you point at it.
  */
+
+/** How far the atmosphere reaches, as a multiple of the world's radius. */
+const AIR = 1.22;
+const AIR_INNER = Math.sqrt(1 - 1 / (AIR * AIR));
+const OVERDUE = new THREE.Color('#ff4d6d');
 
 export interface GalaxyProps {
   nodes: TreeNode[];
@@ -43,7 +53,9 @@ function layoutWorlds(nodes: TreeNode[]): WorldLayout[] {
   return nodes.map((node, index) => {
     // A phyllotaxis spiral spreads the worlds evenly without clustering,
     // however many there are.
-    const angle = index * GOLDEN_ANGLE;
+    // …turned by a sixth of a circle, which keeps the first handful of worlds
+    // from starting directly behind the sun or directly in front of it.
+    const angle = index * GOLDEN_ANGLE - Math.PI / 6;
     // Spacing grows a little faster than the worlds do, so big categories do
     // not collide with their neighbours as the spiral tightens.
     const distance = 6.5 + Math.sqrt(index + 0.5) * 4.9;
@@ -79,16 +91,35 @@ function World({
   onSelect,
   onEnter,
   quality,
+  theme,
 }: {
   layout: WorldLayout;
   selected: boolean;
   onSelect(id: string): void;
   onEnter(id: string): void;
   quality: 'full' | 'balanced';
+  theme: 'dark' | 'light';
 }) {
   const group = useRef<THREE.Group>(null);
   const core = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
+
+  // One set of uniforms per world, shared by its surface and its air so
+  // both answer to the same light, glow and clock.
+  const uniforms = useMemo(() => {
+    const made = planetUniforms({
+      color: layout.color,
+      seed: seedFrom(layout.node.item.id),
+      // The sun sits at the centre of the scene.
+      lightDir: layout.position.clone().negate().normalize(),
+      octaves: quality === 'full' ? 5 : 3,
+      // On the pale backdrop a black night side would read as a hole.
+      // …and on the dark one a world seen from its night side should still show its face.
+      ambient: theme === 'light' ? 0.34 : 0.15,
+    });
+    if (layout.overdue) made.uRim.value = made.uRim.value.clone().lerp(OVERDUE, 0.85);
+    return { ...made, uInner: { value: AIR_INNER } };
+  }, [layout, quality, theme]);
 
   const moons = useMemo(
     () =>
@@ -114,9 +145,24 @@ function World({
     const current = group.current.scale.x;
     group.current.scale.setScalar(current + (target - current) * Math.min(1, delta * 8));
     group.current.position.y = layout.position.y + Math.sin(time * 0.5 + layout.phase) * 0.22;
+
+    uniforms.uTime.value = time;
+    const glow = (selected ? 0.9 : hovered ? 0.55 : 0) + (layout.overdue ? 0.25 + Math.sin(time * 3 + layout.phase) * 0.2 : 0);
+    uniforms.uGlow.value += (glow - uniforms.uGlow.value) * Math.min(1, delta * 6);
   });
 
-  const emissive = layout.overdue ? new THREE.Color('#ff4d6d') : layout.color;
+  const segments = quality === 'full' ? 64 : 36;
+  const ringInner = layout.orbitRadius - 0.26;
+  const ringOuter = layout.orbitRadius + 0.26;
+  const ringUniforms = useMemo(
+    () => ({
+      uColor: { value: layout.color },
+      uInner: { value: ringInner },
+      uOuter: { value: ringOuter },
+      uOpacity: { value: theme === 'light' ? 0.55 : 0.4 },
+    }),
+    [layout.color, ringInner, ringOuter, theme],
+  );
 
   return (
     <group ref={group} position={layout.position}>
@@ -140,26 +186,32 @@ function World({
           document.body.style.cursor = '';
         }}
       >
-        {/* Detail 3 is the floor: below that the facets of a flat-shaded
-            icosahedron read as a rendering fault rather than a style. */}
-        <icosahedronGeometry args={[layout.radius, quality === 'full' ? 4 : 3]} />
-        <meshStandardMaterial
-          color={layout.color}
-          emissive={emissive}
-          emissiveIntensity={selected ? 1.5 : hovered ? 1.05 : 0.62}
-          roughness={0.28}
-          metalness={0.55}
+        <sphereGeometry args={[layout.radius, segments, Math.round(segments * 0.75)]} />
+        <shaderMaterial uniforms={uniforms} {...planetShader} />
+      </mesh>
+
+      {/* The air around it: the inside of a larger sphere, glowing toward the limb. */}
+      <mesh scale={AIR} raycast={() => null}>
+        <sphereGeometry args={[layout.radius, segments, Math.round(segments * 0.75)]} />
+        <shaderMaterial
+          uniforms={uniforms}
+          {...atmosphereShader}
+          side={THREE.BackSide}
+          transparent
+          depthWrite={false}
+          blending={theme === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending}
         />
       </mesh>
 
-      {/* Completion ring — how much of this world is finished. */}
-      <mesh rotation={[Math.PI / 2.1, 0, 0]}>
-        <torusGeometry args={[layout.orbitRadius, 0.035, 8, 96, Math.PI * 2 * Math.max(0.02, layout.progress)]} />
-        <meshBasicMaterial color={layout.progress >= 1 ? '#3ddc97' : layout.color} transparent opacity={0.9} />
+      {/* A band of dust where the moons run… */}
+      <mesh rotation={[Math.PI / 2.1, 0, 0]} raycast={() => null}>
+        <ringGeometry args={[ringInner, ringOuter, 128]} />
+        <shaderMaterial uniforms={ringUniforms} {...ringShader} side={THREE.DoubleSide} transparent depthWrite={false} />
       </mesh>
-      <mesh rotation={[Math.PI / 2.1, 0, 0]}>
-        <torusGeometry args={[layout.orbitRadius, 0.012, 6, 64]} />
-        <meshBasicMaterial color={layout.color} transparent opacity={0.18} />
+      {/* …and on it the completion ring — how much of this world is finished. */}
+      <mesh rotation={[Math.PI / 2.1, 0, 0]} raycast={() => null}>
+        <torusGeometry args={[layout.orbitRadius, 0.05, 8, 128, Math.PI * 2 * Math.max(0.02, layout.progress)]} />
+        <meshBasicMaterial color={layout.progress >= 1 ? '#3ddc97' : '#ffffff'} transparent opacity={0.95} />
       </mesh>
 
       {moons.map((moon, index) => (
@@ -173,10 +225,11 @@ function World({
         />
       ))}
 
+      {/* A constant size on screen: scaled with distance, the names of far
+          worlds shrank to specks nobody could read. */}
       <Html
         center
-        distanceFactor={16}
-        position={[0, -layout.radius - 1.1, 0]}
+        position={[0, -layout.radius * AIR, 0]}
         style={{ pointerEvents: 'none' }}
         zIndexRange={[8, 0]}
       >
@@ -240,7 +293,8 @@ function Moon({
         color={done ? '#3ddc97' : color}
         emissive={done ? '#3ddc97' : color}
         // Open work glows; finished work fades back and stops competing for attention.
-        emissiveIntensity={done ? 0.35 : trails ? 1.35 : 1.05}
+        emissiveIntensity={done ? 0.25 : trails ? 0.75 : 0.6}
+        roughness={0.5}
         transparent
         opacity={done ? 0.45 : 1}
       />
@@ -248,22 +302,103 @@ function Moon({
   );
 }
 
+/** A soft round glow, drawn once, for the sun's corona. */
+let coronaTexture: THREE.Texture | null = null;
+function corona(): THREE.Texture {
+  if (coronaTexture) return coronaTexture;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.18, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.14)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  coronaTexture = new THREE.CanvasTexture(canvas);
+  return coronaTexture;
+}
+
+/** The star everything circles: a churning surface, a corona, and the light the worlds are lit by. */
+function Sun({ quality, theme }: { quality: 'full' | 'balanced'; theme: 'dark' | 'light' }) {
+  const halo = useRef<THREE.Sprite>(null);
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uOctaves: { value: quality === 'full' ? 5 : 3 },
+      // Against a dark sky the sun can blaze; against a pale one it has to
+      // keep its colour or it disappears into the background.
+      uGain: { value: theme === 'light' ? 0.82 : 1.5 },
+    }),
+    [quality, theme],
+  );
+  useFrame((state) => {
+    uniforms.uTime.value = state.clock.elapsedTime;
+    // The corona breathes, slowly.
+    if (halo.current) halo.current.scale.setScalar(13 + Math.sin(state.clock.elapsedTime * 0.7) * 0.6);
+  });
+  const blending = theme === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending;
+  return (
+    <group>
+      <mesh raycast={() => null}>
+        <sphereGeometry args={[2.1, 48, 36]} />
+        <shaderMaterial uniforms={uniforms} {...sunShader} />
+      </mesh>
+      <sprite ref={halo} scale={13} raycast={() => null}>
+        <spriteMaterial map={corona()} color={theme === 'light' ? '#ff9a1f' : '#ffb655'} transparent opacity={theme === 'light' ? 0.95 : 0.8} depthWrite={false} blending={blending} />
+      </sprite>
+      <sprite scale={34} raycast={() => null}>
+        <spriteMaterial map={corona()} color={theme === 'light' ? '#ffab3d' : '#ff9a5c'} transparent opacity={theme === 'light' ? 0.5 : 0.22} depthWrite={false} blending={blending} />
+      </sprite>
+      <pointLight intensity={520} decay={2} color="#fff1d6" />
+    </group>
+  );
+}
+
 /**
  * Eases the camera toward a selected world instead of snapping to it, and
  * pulls back far enough to frame however many worlds there are.
  */
-function CameraRig({ target, spread }: { target: THREE.Vector3 | null; spread: number }) {
-  const { camera } = useThree();
-  const home = useMemo(
-    () => new THREE.Vector3(0, Math.min(16, 7 + spread * 0.25), Math.min(60, 20 + spread * 0.9)),
-    [spread],
-  );
+function CameraRig({
+  target,
+  spread,
+  steering,
+}: {
+  target: THREE.Vector3 | null;
+  spread: number;
+  /** True while the rig is flying the camera somewhere; a drag takes over and clears it. */
+  steering: React.MutableRefObject<boolean>;
+}) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
+
+  // Far enough back that the widest ring of worlds fits across the screen —
+  // which on a phone held upright is a good deal further than on a desk.
+  const home = useMemo(() => {
+    const across = (spread + 3) / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+    const z = Math.min(70, Math.max(20 + spread * 0.9, across * 0.9));
+    // Looking down from a fair height: worlds in front of the sun and behind
+    // it then sit below and above it on screen rather than on top of it. An
+    // upright phone has height to spare, so it looks from higher still.
+    return new THREE.Vector3(0, z * (aspect < 1 ? 0.85 : 0.6), z);
+  }, [spread, aspect, camera.fov]);
   const desired = useRef(home.clone());
 
+  // A new destination — a world picked, or back to the whole view — starts a flight.
+  useEffect(() => {
+    steering.current = true;
+  }, [target, home, steering]);
+
   useFrame((_, delta) => {
+    if (!steering.current) return;
     if (target) desired.current.set(target.x * 1.45, target.y + 4.5, target.z * 1.45 + 9);
     else desired.current.copy(home);
     camera.position.lerp(desired.current, Math.min(1, delta * 1.6));
+    // Arrived: hand the camera back, so an orbit stays where it is put
+    // instead of being drawn home again.
+    if (camera.position.distanceTo(desired.current) < 0.05) steering.current = false;
   });
   return null;
 }
@@ -275,6 +410,7 @@ export function GalaxyScene({ nodes, focusedId, onSelect, onEnter, quality, them
     [worlds, focusedId],
   );
   const handleMiss = useCallback(() => onSelect(''), [onSelect]);
+  const steering = useRef(true);
 
   // How far the outermost world sits from the centre, used to frame the shot.
   const spread = useMemo(
@@ -293,9 +429,9 @@ export function GalaxyScene({ nodes, focusedId, onSelect, onEnter, quality, them
       <Nebula theme={theme} intensity={theme === 'light' ? 1.25 : 1} />
       <Stars radius={90} depth={50} count={quality === 'full' ? 3500 : 1200} factor={4} fade speed={0.6} />
 
-      <ambientLight intensity={theme === 'light' ? 1.1 : 0.45} />
-      <pointLight position={[0, 12, 0]} intensity={90} distance={80} color="#a68bff" />
-      <pointLight position={[14, -6, 10]} intensity={55} distance={70} color="#7ce7ff" />
+      {/* The worlds shade themselves from the sun; these light the moons. */}
+      <ambientLight intensity={theme === 'light' ? 1.0 : 0.3} />
+      <Sun quality={quality} theme={theme} />
 
       {worlds.map((layout) => (
         <World
@@ -305,22 +441,33 @@ export function GalaxyScene({ nodes, focusedId, onSelect, onEnter, quality, them
           onSelect={onSelect}
           onEnter={onEnter}
           quality={quality}
+          theme={theme}
         />
       ))}
 
-      <CameraRig target={focusTarget} spread={spread} />
+      <CameraRig target={focusTarget} spread={spread} steering={steering} />
       <OrbitControls
         enablePan={false}
         enableDamping
         dampingFactor={0.08}
         minDistance={8}
-        maxDistance={Math.max(50, spread * 2.2)}
+        // Inside the shell of stars, whatever the screen's shape.
+        maxDistance={84}
         maxPolarAngle={Math.PI * 0.85}
+        onStart={() => {
+          steering.current = false;
+        }}
       />
 
       {quality === 'full' && (
         <EffectComposer>
-          <Bloom intensity={0.85} luminanceThreshold={0.28} luminanceSmoothing={0.9} mipmapBlur />
+          {/* On the pale backdrop a strong bloom turns the whole scene to haze. */}
+          <Bloom
+            intensity={theme === 'light' ? 0.3 : 0.85}
+            luminanceThreshold={theme === 'light' ? 0.75 : 0.28}
+            luminanceSmoothing={0.9}
+            mipmapBlur
+          />
           <Vignette eskil={false} offset={0.2} darkness={theme === 'light' ? 0.3 : 0.8} />
         </EffectComposer>
       )}
