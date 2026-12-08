@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion';
-import { Activity, AlarmClock, CalendarClock, CalendarRange, FolderTree, Layers, LayoutGrid, LogOut, Mic, Moon, Orbit, PenLine, Repeat, RotateCcw, Search, Settings, Sprout, Sun, Sunrise, Target, Trash2, Trophy } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { Activity, AlarmClock, BellOff, CalendarClock, CalendarRange, FolderTree, Layers, LayoutGrid, LogOut, Mic, Moon, Orbit, PenLine, Repeat, RotateCcw, Search, Settings, Sprout, Sun, Sunrise, Target, Trash2, Trophy } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { api, IS_DEMO } from '../lib/api';
-import { unlockAudio, isAudioUnlocked } from '../lib/audio/player';
+import { unlockAudio, isAudioUnlocked, onAudioUnlock } from '../lib/audio/player';
 import { useAlarms } from '../store/alarms';
 import { useAuth } from '../store/auth';
 import { useTranslation, useUi } from '../store/ui';
@@ -47,6 +47,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   const signOut = useAuth((s) => s.signOut);
   const ringingCount = useAlarms((s) => s.ringing.length);
   const armedCount = useAlarms((s) => s.armed.length);
+  // Subscribed, so the prompt leaves the moment sound is allowed — it used to
+  // linger until something else happened to redraw the shell.
+  const [audioReady, setAudioReady] = useState(isAudioUnlocked);
+  useEffect(() => {
+    const off = onAudioUnlock(setAudioReady);
+    return () => void off();
+  }, []);
 
   // Ctrl/Cmd-K opens search, Ctrl/Cmd-J starts voice.
   useEffect(() => {
@@ -176,7 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      {!isAudioUnlocked() && <AudioUnlockPrompt />}
+      {!audioReady && <AudioUnlockPrompt />}
     </div>
   );
 }
@@ -191,16 +198,20 @@ function AudioUnlockPrompt() {
   const requestNotifications = useAlarms((s) => s.requestNotifications);
 
   return (
+    // A slim pill, not a card: it has one thing to say and one button, and it
+    // sits over every screen until the first tap — on a phone the old card
+    // covered a third of whatever was underneath.
     <motion.div
       className="audio-unlock glass"
-      initial={{ opacity: 0, y: 30 }}
+      role="status"
+      title={dict.reminder.audioUnlockBody}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 1.2, type: 'spring', stiffness: 220, damping: 24 }}
     >
-      <div className="grow">
-        <strong>{dict.reminder.audioUnlockTitle}</strong>
-        <p className="muted">{dict.reminder.audioUnlockBody}</p>
-      </div>
+      <BellOff size={15} className="audio-unlock__icon" aria-hidden />
+      <span className="audio-unlock__text">{dict.reminder.audioUnlockTitle}</span>
+      <span className="sr-only">{dict.reminder.audioUnlockBody}</span>
       <button
         className="btn btn-primary btn-sm"
         onClick={async () => {

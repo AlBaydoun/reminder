@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { AlarmClock, CalendarClock, Flame, Sparkles, Sun, Zap } from 'lucide-react';
 import { useMemo } from 'react';
 import { QuickAdd } from '../components/QuickAdd';
+import { SkyHero } from '../components/SkyHero';
 import { Countdown } from '../components/Countdown';
 import { EmptyState, ProgressRing } from '../components/ui';
 import { formatWhen, isOverdue } from '../lib/format';
@@ -121,8 +122,8 @@ export function TodayView() {
 
   return (
     <div className="view view--today">
-      <header className="view__head view__head--hero">
-        <div className="grow">
+      <header className="today-hero">
+        <SkyHero>
           <motion.h1
             className="view__title view__title--hero"
             initial={{ opacity: 0, y: 10 }}
@@ -130,14 +131,14 @@ export function TodayView() {
           >
             {greeting}
           </motion.h1>
-          <p className="view__sub muted">
+          <p className="view__sub">
             {new Date().toLocaleDateString(locale === 'ar' ? 'ar' : locale === 'ru' ? 'ru-RU' : 'en-GB', {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
             })}
           </p>
-        </div>
+        </SkyHero>
       </header>
 
       {/* Level, streak and goal — one source for the streak, so the number

@@ -46,17 +46,25 @@ const ids = names.map((n) => NAMES[n]);
 check('three quests on Today', ids.length === 3 && ids.every(Boolean), names.join(' · '));
 check('none done yet', (await page.locator('.quest.is-done').count()) === 0);
 
-// Do all but one of them through the history, at times before the fixed clock.
-// The one left is something a single tap in the list can finish.
-const tappable = ['morning', 'three', 'combo'];
-const last = ids.find((id) => tappable.includes(id)) ?? ids.find((id) => id === 'important') ?? ids[0];
-// When "before noon" is the one left for the tap, the fixture's own work goes
-// in the small hours (before four, which "before noon" does not count).
-const base = last === 'morning' ? new Date(`${today}T03:50:00.000Z`) : FIXED;
+// Do all but one of them through the history, at times before the fixed
+// clock, leaving one that a single tap in the list can finish.
+//
+// Which three quests today drew changes from day to day, and one piece of
+// work can count toward several (a morning task is also one of "three"). So
+// the fixture is built per case, with a couple of strong tasks that satisfy
+// everything else at once without touching the one left over:
+//   • "three" left:   two tasks at 10:30 and 10:40 — two of three.
+//   • "morning" left: the two tasks go in the small hours, which
+//                     "before noon" does not count.
+//   • "combo" left:   one task at 10:50; the tap makes the pair.
+//   • "important" left (only when the others are energy and focus):
+//                     one demanding, normal-priority task.
+const has = (id) => ids.includes(id);
+const last = has('three') ? 'three' : has('morning') ? 'morning' : has('combo') ? 'combo' : 'important';
 let seq = 0;
-const ev = (minutesAgo, over = {}) => ({
+const ev = (hour, minute, over = {}) => ({
   kind: 'completed',
-  at: new Date(base.getTime() - minutesAgo * 60_000).toISOString(),
+  at: `${today}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00.000Z`,
   itemId: `fixture-${seq++}`,
   title: 'Fixture',
   icon: '',
@@ -65,24 +73,12 @@ const ev = (minutesAgo, over = {}) => ({
   energy: 3,
   ...over,
 });
-for (const id of ids) {
-  if (id === last) {
-    // Leave it one short: two of three, one of two, or nothing yet for the rest.
-    if (id === 'three') fixture.push(ev(200), ev(190));
-    if (id === 'combo') fixture.push(ev(10));
-    if (id === 'morning') {
-      /* nothing before noon yet */
-    }
-    continue;
-  }
-  if (id === 'morning') fixture.push(ev(90));
-  if (id === 'three') fixture.push(ev(200), ev(190), ev(180));
-  if (id === 'important') fixture.push(ev(120, { priority: 4 }));
-  if (id === 'energy') fixture.push(ev(130, { energy: 5 }));
-  // Well apart from anything a tap will add, so it stays the only pair.
-  if (id === 'combo') fixture.push(ev(160), ev(155));
-  if (id === 'focus25') fixture.push({ ...ev(100), kind: 'focus', minutes: 30, finished: true });
-}
+const strong = { priority: 4, energy: 5 };
+if (last === 'three') fixture.push(ev(10, 30, strong), ev(10, 40, strong));
+else if (last === 'morning') fixture.push(ev(3, 40, strong), ev(3, 50, strong));
+else if (last === 'combo') fixture.push(ev(10, 50, strong));
+else fixture.push(ev(10, 30, { energy: 5 }));
+if (has('focus25')) fixture.push({ ...ev(9, 0), kind: 'focus', minutes: 30, finished: true });
 
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForSelector('.quest-board', { timeout: 10000 });

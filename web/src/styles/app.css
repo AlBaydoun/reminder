@@ -242,6 +242,9 @@
   padding: 12px 0 18px;
   flex-wrap: wrap;
 }
+/* The words keep a readable width; controls beside them wrap underneath
+   on a narrow screen instead of squeezing the subtitle to a word a line. */
+.view__head > .grow { min-width: min(100%, 250px); }
 .view__title {
   margin: 0;
   font-size: 26px;
@@ -1516,14 +1519,15 @@
   z-index: 88;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  width: min(420px, calc(100% - 40px));
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  max-width: calc(100% - 24px);
 }
-.audio-unlock p {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-}
+.audio-unlock__icon { flex: none; color: var(--warn); }
+.audio-unlock__text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Without this the long localized button label squeezes the text column down
    to one word per line on a phone. */
 .audio-unlock > .grow,
@@ -1669,14 +1673,15 @@
   .gesture-legend {
     columns: 1;
   }
-  .audio-unlock,
+  /* On a phone the pill is the button alone, tucked above the tab bar. */
+  .audio-unlock { bottom: 88px; inset-inline-end: 12px; padding: 5px; }
+  .audio-unlock__icon, .audio-unlock__text { display: none; }
   .notice {
     bottom: 90px;
     flex-direction: column;
     align-items: stretch;
     text-align: start;
   }
-  .audio-unlock .btn,
   .notice .btn {
     justify-content: center;
   }
@@ -3525,3 +3530,68 @@
 .soundscape__volume { display: flex; align-items: center; gap: 10px; color: var(--text-faint); }
 .soundscape__volume input { flex: 1; accent-color: var(--accent); }
 .soundscape__note { margin: 0; font-size: 12px; text-align: center; }
+
+/* ══ The sky over Today ════════════════════════════════════════════════════ */
+.today-hero { padding: 8px 0 16px; }
+.sky {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: clamp(156px, 24vh, 210px); display: flex; align-items: flex-end;
+  border-radius: var(--radius-xl); border: 1px solid var(--stroke);
+  box-shadow: var(--shadow-sm);
+  /* The colours are set from the clock; this makes a minute's change a fade. */
+  transition: background 2s linear;
+}
+.sky__scene, .sky__layer { position: absolute; inset: 0; }
+.sky__layer { will-change: transform; }
+.sky__stars { position: absolute; inset: 0; transition: opacity 2s linear; }
+.sky__star { position: absolute; border-radius: 50%; background: #fff; opacity: 0.85; }
+.sky__star.is-twinkling { animation: sky-twinkle 3.6s ease-in-out infinite; }
+@keyframes sky-twinkle { 50% { opacity: 0.25; transform: scale(0.7); } }
+/* Now and then, at night, something falls. */
+.sky__meteor {
+  position: absolute; top: 12%; left: 62%; width: 70px; height: 1.5px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, #fff, transparent); transform: rotate(-24deg);
+  animation: sky-meteor 17s ease-in 6s infinite;
+}
+@keyframes sky-meteor {
+  0%, 94% { opacity: 0; transform: translate(60px, -26px) rotate(-24deg); }
+  95% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-140px, 62px) rotate(-24deg); }
+}
+.sky__sun {
+  position: absolute; width: 34px; height: 34px; margin: 0 -17px -17px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 38%, #fff, var(--sun) 60%);
+  box-shadow: 0 0 22px 6px color-mix(in srgb, var(--sun) 70%, transparent), 0 0 80px 30px color-mix(in srgb, var(--sun) 32%, transparent);
+  transition: left 2s linear, bottom 2s linear, opacity 2s linear;
+}
+.sky__moon {
+  position: absolute; width: 34px; height: 34px; margin: 0 -17px -17px;
+  filter: drop-shadow(0 0 10px rgba(230, 232, 255, 0.55));
+  transition: left 2s linear, bottom 2s linear, opacity 2s linear;
+}
+.sky__moon svg { display: block; }
+.sky__clouds { transition: opacity 2s linear, color 2s linear; }
+.sky__cloud-track { position: absolute; inset: 0; animation: sky-drift linear infinite; }
+.sky__cloud { position: absolute; left: 0; height: auto; filter: blur(0.6px); }
+@keyframes sky-drift { from { transform: translateX(-22%); } to { transform: translateX(104%); } }
+.sky__hills { position: absolute; left: -3%; right: -3%; bottom: -6px; width: 106%; height: 46%; }
+.sky__hills path { transition: fill 2s linear; }
+/* A shade behind the words, so they read on a noon sky as well as at night. */
+.sky__scrim { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(6, 8, 26, 0.62), rgba(6, 8, 26, 0.18) 55%, transparent 75%); }
+[dir='rtl'] .sky__scrim { background: linear-gradient(260deg, rgba(6, 8, 26, 0.62), rgba(6, 8, 26, 0.18) 55%, transparent 75%); }
+.sky__content { position: relative; padding: 20px 24px; min-width: 0; }
+.sky .view__title--hero {
+  background: none; -webkit-background-clip: border-box; background-clip: border-box;
+  color: #fff; text-shadow: 0 2px 18px rgba(4, 6, 20, 0.55);
+}
+.sky .view__sub { color: rgba(255, 255, 255, 0.82); text-shadow: 0 1px 10px rgba(4, 6, 20, 0.6); }
+.sky.is-calm .sky__star, .sky.is-calm .sky__cloud-track { animation: none; }
+.sky.is-calm .sky__cloud-track:nth-child(1) { transform: translateX(18%); }
+.sky.is-calm .sky__cloud-track:nth-child(2) { transform: translateX(58%); }
+.sky.is-calm .sky__cloud-track:nth-child(3) { transform: translateX(38%); }
+@media (prefers-reduced-motion: reduce) {
+  .sky__star, .sky__cloud-track, .sky__meteor { animation: none !important; }
+  .sky__cloud-track:nth-child(1) { transform: translateX(18%); }
+  .sky__cloud-track:nth-child(2) { transform: translateX(58%); }
+  .sky__cloud-track:nth-child(3) { transform: translateX(38%); }
+}
