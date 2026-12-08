@@ -519,24 +519,3 @@ export function diffProgress(before: Progress | null, after: Progress) {
     swept: after.quests.swept && !(sameDay && before.quests.swept),
   };
 }
-
-/**
- * The last `n` days as keys in the user's own time zone, oldest first, each
- * with what was done. For grids and heatmaps, which need the empty days too.
- */
-export function recentDays(progress: Progress, n: number, timeZone = 'UTC', now = new Date()) {
-  const format = dayFormatter(timeZone);
-  const today = format.format(now);
-  const frozen = new Set(progress.streak.frozenDays);
-  return Array.from({ length: n }, (_, i) => {
-    const date = addDays(today, i - (n - 1));
-    const day = progress.days[date];
-    return {
-      date,
-      completed: day?.completed ?? 0,
-      xp: day?.xp ?? 0,
-      focusMinutes: day?.focusMinutes ?? 0,
-      frozen: frozen.has(date),
-    };
-  });
-}

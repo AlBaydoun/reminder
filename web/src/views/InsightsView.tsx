@@ -5,7 +5,10 @@ import { EmptyState } from '../components/ui';
 import { api } from '../lib/api';
 import type { DuplicateGroup } from '../lib/types';
 import { useData } from '../store/data';
-import { recentDays } from '../lib/progress';
+import { HourClock, PlaceDonut, WeekBars, WeekdayBars } from '../components/charts/InsightCharts';
+import { intlTag } from '../i18n';
+import { placeBreakdown, rhythm as rhythmOf, weeklyTotals } from '../lib/stats';
+import { colorFromString } from '../lib/text';
 import { useProgress } from '../store/progress';
 import { useTranslation, useUi } from '../store/ui';
 
@@ -17,7 +20,7 @@ const SEVERITY_ICON = {
 
 /** Everything the reasoning engine noticed, with the evidence behind it. */
 export function InsightsView() {
-  const { dict } = useTranslation();
+  const { dict, locale } = useTranslation();
   const overview = useData((s) => s.overview);
   const items = useData((s) => s.items);
   const deleteItem = useData((s) => s.deleteItem);
@@ -32,7 +35,26 @@ export function InsightsView() {
   // The progress engine's streak, so this matches Today and Progress exactly.
   const progress = useProgress((s) => s.progress);
   const timeZone = useProgress((s) => s.timeZone);
-  const last30 = useMemo(() => (progress ? recentDays(progress, 30, timeZone) : []), [progress, timeZone]);
+  const charts = useMemo(() => {
+    if (!progress) return null;
+    const byId = new Map(items.map((i) => [i.id, i]));
+    // The top-level category a task sits in; a top-level task is its own place.
+    const rootOf = (id: string) => {
+      let node = byId.get(id);
+      for (let guard = 0; node?.parentId && byId.has(node.parentId) && guard < 64; guard++) node = byId.get(node.parentId);
+      return node ? { id: node.id, title: node.title, icon: node.icon, color: node.color || colorFromString(node.title) } : null;
+    };
+    return {
+      weeks: weeklyTotals(progress, 12, timeZone),
+      rhythm: rhythmOf(progress, 90, timeZone),
+      places: placeBreakdown(progress, { timeZone, rootOf }),
+    };
+  }, [progress, items, timeZone]);
+  // A date in an insight arrives as 2026-12-09; say it the way a person would.
+  const say = (value: unknown) =>
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? new Date(`${value}T12:00:00Z`).toLocaleDateString(intlTag(locale), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+      : String(value);
   const cycles = overview?.dependencies.cycles ?? [];
   const titleFor = (id: string) => items.find((i) => i.id === id)?.title ?? id.slice(0, 6);
 
@@ -45,8 +67,46 @@ export function InsightsView() {
         </div>
       </header>
 
+      {charts && progress && progress.totals.completed > 0 ? (
+        <div className="chart-grid">
+          <section className="panel glass chart-card chart-card--wide" aria-labelledby="chart-weeks">
+            <header className="chart-card__head">
+              <h2 id="chart-weeks">{dict.charts.weeksTitle}</h2>
+            </header>
+            <WeekBars weeks={charts.weeks} />
+          </section>
+
+          <section className="panel glass chart-card" aria-labelledby="chart-rhythm">
+            <header className="chart-card__head">
+              <h2 id="chart-rhythm">{dict.charts.rhythmTitle}</h2>
+              <span className="faint">{dict.charts.rhythmSub}</span>
+            </header>
+            <div className="chart-rhythm">
+              <HourClock rhythm={charts.rhythm} />
+              <WeekdayBars rhythm={charts.rhythm} />
+            </div>
+          </section>
+
+          <section className="panel glass chart-card" aria-labelledby="chart-places">
+            <header className="chart-card__head">
+              <h2 id="chart-places">{dict.charts.placesTitle}</h2>
+              <span className="faint">{dict.charts.placesSub}</span>
+            </header>
+            {charts.places.total > 0 ? (
+              <PlaceDonut places={charts.places.places} total={charts.places.total} />
+            ) : (
+              <p className="faint chart-card__empty">{dict.charts.empty}</p>
+            )}
+          </section>
+        </div>
+      ) : (
+        progress && <p className="faint chart-card__empty panel glass">{dict.charts.empty}</p>
+      )}
+
+      {insights.length > 0 && <h2 className="insights-heading">{dict.charts.noticed}</h2>}
+
       {insights.length === 0 && duplicates.length === 0 ? (
-        <EmptyState icon={<Activity size={34} />} title={dict.insight.none} />
+        !progress || progress.totals.completed === 0 ? <EmptyState icon={<Activity size={34} />} title={dict.insight.none} /> : null
       ) : (
         <div className="insight-grid">
           {insights.map((insight, index) => {
@@ -55,7 +115,7 @@ export function InsightsView() {
             const text =
               typeof template === 'string'
                 ? Object.entries(insight.values).reduce(
-                    (acc, [key, value]) => acc.replace(`{${key}}`, String(value)),
+                    (acc, [key, value]) => acc.replace(`{${key}}`, say(value)),
                     template,
                   )
                 : insight.code;
@@ -85,28 +145,6 @@ export function InsightsView() {
             );
           })}
         </div>
-      )}
-
-      {progress && (
-        <section className="panel glass">
-          <header className="panel__head">
-            <Activity size={17} />
-            <h2>{dict.today.streak.replace('{n}', String(progress.streak.current))}</h2>
-          </header>
-          <div className="streak-grid" role="img" aria-label={dict.today.completedToday.replace('{n}', String(progress.today.completed))}>
-            {last30.map((day) => (
-              <span
-                key={day.date}
-                className={`streak-cell ${day.frozen ? 'is-frozen' : ''}`}
-                title={`${day.date}: ${day.completed}`}
-                style={{
-                  opacity: day.completed === 0 && !day.frozen ? 0.14 : Math.min(1, 0.35 + day.completed * 0.18),
-                  background: day.frozen ? 'var(--accent)' : day.completed === 0 ? 'var(--text-faint)' : 'var(--ok)',
-                }}
-              />
-            ))}
-          </div>
-        </section>
       )}
 
       {cycles.length > 0 && (

@@ -585,61 +585,6 @@
   color: var(--accent);
 }
 
-/* ── Timeline ───────────────────────────────────────────────────────────── */
-.timeline {
-  display: flex;
-  gap: 6px;
-  align-items: flex-end;
-  padding: 20px 0 10px;
-  overflow-x: auto;
-}
-.timeline__day {
-  flex: 1;
-  min-width: 42px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 2px;
-  border-radius: 12px;
-  transition: background 0.16s;
-}
-.timeline__day:hover,
-.timeline__day.is-selected {
-  background: var(--bg-raised);
-}
-.timeline__bar-track {
-  position: relative;
-  width: 100%;
-  height: 150px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-.timeline__bar {
-  width: 60%;
-  border-radius: 8px 8px 3px 3px;
-  min-height: 3px;
-}
-.timeline__capacity {
-  position: absolute;
-  inset-inline: 0;
-  height: 1px;
-  background: repeating-linear-gradient(90deg, var(--stroke-strong) 0 4px, transparent 4px 8px);
-}
-.timeline__weekday {
-  font-size: 11px;
-  color: var(--text-faint);
-}
-.timeline__date {
-  font-size: 13px;
-  font-weight: 700;
-}
-.timeline__count {
-  font-size: 10px;
-  color: var(--accent);
-}
-
 /* ── Insights ───────────────────────────────────────────────────────────── */
 .insight-grid {
   display: grid;
@@ -673,15 +618,6 @@
   flex-wrap: wrap;
   gap: 5px;
   margin-top: 9px;
-}
-.streak-grid {
-  display: grid;
-  grid-template-columns: repeat(15, 1fr);
-  gap: 5px;
-}
-.streak-cell {
-  aspect-ratio: 1;
-  border-radius: 4px;
 }
 .cycle-line,
 .duplicate-row {
@@ -2644,7 +2580,6 @@
 .medal-card__name { font-size: 13px; font-weight: 600; }
 .medal-card__body { font-size: 11px; line-height: 1.35; }
 
-.streak-cell.is-frozen { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
 
 /* ══ Celebrations ══════════════════════════════════════════════════════════ */
 
@@ -3603,3 +3538,122 @@
   .sky__cloud-track:nth-child(2) { transform: translateX(58%); }
   .sky__cloud-track:nth-child(3) { transform: translateX(38%); }
 }
+
+/* ══ Charts ════════════════════════════════════════════════════════════════
+   One hue — the heatmap's validated ramp — with its strongest step kept for
+   the single thing each chart points at. Text stays in the text colours. */
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+@media (max-width: 900px) { .chart-grid { grid-template-columns: minmax(0, 1fr); } }
+.chart-card { background: var(--bg-panel-solid); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.chart-card--wide { grid-column: 1 / -1; }
+.chart-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.chart-card__head h2 { margin: 0; font-size: 16px; }
+.chart-card__head .faint { font-size: 12px; }
+.chart-card__empty { margin: 0; padding: 18px; text-align: center; font-size: 13px; }
+.insights-heading { margin: 4px 0 10px; font-size: 16px; }
+.chart { position: relative; min-width: 0; outline: none; border-radius: 10px; }
+.chart:focus-visible { box-shadow: 0 0 0 2px var(--stroke-focus); }
+.chart svg { display: block; overflow: visible; touch-action: pan-y; }
+.chart__grid { stroke: var(--stroke); stroke-width: 1; }
+.chart__tick { fill: var(--text-faint); font: 10.5px var(--font); }
+.chart__tick.is-strong { fill: var(--text); font-weight: 650; }
+.chart__value { fill: var(--text); font: 700 12px var(--font-mono); }
+.chart__centre { fill: var(--text); font: 700 20px var(--font-mono); }
+.chart__bar, .chart__wedge { fill: var(--heat-2); stroke: transparent; stroke-width: 1.5; }
+.chart__bar.is-best { fill: var(--heat-3); }
+.chart__bar.is-current, .chart__wedge.is-current { fill: var(--heat-4); }
+.chart__bar.is-empty, .chart__wedge.is-empty { fill: var(--heat-0); }
+.chart__bar.is-lit, .chart__wedge.is-lit { stroke: var(--text); }
+.chart__bar { transform-box: fill-box; transform-origin: 50% 100%; animation: chart-grow 0.55s var(--ease-out) both; animation-delay: calc(var(--i) * 28ms); }
+.chart__wedge { animation: chart-fade 0.45s ease-out both; animation-delay: calc(var(--i) * 14ms); }
+@keyframes chart-grow { from { transform: scaleY(0); } }
+@keyframes chart-grow-x { from { transform: scaleX(0); } }
+@keyframes chart-fade { from { opacity: 0; } }
+.chart__tip {
+  position: absolute; z-index: 5; transform: translate(-50%, -100%);
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px;
+  background: var(--bg-panel-solid); border: 1px solid var(--stroke-strong); box-shadow: var(--shadow);
+  font-size: 12px; color: var(--text-dim); white-space: nowrap; pointer-events: none;
+}
+.chart__tip strong { color: var(--text); font-size: 13px; }
+
+.chart-rhythm { display: grid; grid-template-columns: minmax(0, 220px) minmax(120px, 1fr); gap: 22px; align-items: center; }
+.chart--clock svg { width: 100%; max-width: 240px; height: auto; margin: 0 auto; }
+.chart__dial { fill: none; stroke: var(--stroke); stroke-width: 1; }
+.chart--weekdays { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.weekday-bar { display: grid; grid-template-columns: 34px 1fr 26px; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); }
+.weekday-bar__track { height: 8px; border-radius: 4px; background: var(--heat-0); overflow: hidden; }
+.weekday-bar__fill {
+  display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--heat-2);
+  transform-origin: 0 50%; animation: chart-grow-x 0.5s var(--ease-out) both; animation-delay: calc(var(--i) * 35ms);
+}
+[dir='rtl'] .weekday-bar__fill { transform-origin: 100% 50%; border-radius: 4px 0 0 4px; }
+.weekday-bar__value { text-align: end; }
+.weekday-bar.is-current { color: var(--text); font-weight: 650; }
+.weekday-bar.is-current .weekday-bar__fill { background: var(--heat-4); }
+
+.chart--places { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 1fr); gap: 18px; align-items: center; }
+.donut { width: 100%; max-width: 170px; height: auto; }
+.donut__track { fill: none; stroke: var(--heat-0); stroke-width: 18; }
+.donut__slice { fill: none; stroke-width: 18; transition: opacity 0.15s, stroke-width 0.15s; }
+.donut__slice.is-lit { stroke-width: 22; }
+.donut__slice.is-dim { opacity: 0.4; }
+.donut-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 100%; }
+.donut-legend__row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 40px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; font-size: 13px; }
+.donut-legend__row.is-lit { background: var(--bg-input); }
+.donut-legend__key { width: 10px; height: 10px; border-radius: 3px; }
+.donut-legend__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donut-legend__count { font-weight: 700; }
+.donut-legend__share { text-align: end; color: var(--text-faint); font-size: 12px; }
+@media (max-width: 520px) {
+  .chart-rhythm, .chart--places { grid-template-columns: 1fr; justify-items: center; }
+  .chart--weekdays { width: 100%; }
+}
+
+/* ══ Workload (Timeline) ═══════════════════════════════════════════════════ */
+.workload-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.workload-stat { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--stroke); background: var(--bg-panel); min-width: 0; }
+.workload-stat__value { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workload-stat__label { font-size: 12px; color: var(--text-faint); }
+.workload-stat.is-over .workload-stat__value { color: var(--urgent); }
+.workload { --plot: 210px; --axis: 62px; background: var(--bg-panel-solid); padding: 14px 10px 8px; }
+.workload__scroll { overflow-x: auto; }
+.workload__plot { position: relative; display: flex; gap: 4px; min-width: max(100%, 560px); }
+.workload__capacity {
+  position: absolute; inset-inline: 0; height: 0; z-index: 2; pointer-events: none;
+  border-top: 1.5px dashed var(--text-faint);
+}
+.workload__capacity span {
+  position: absolute; inset-inline-end: 4px; bottom: 3px; padding: 1px 6px; border-radius: 6px;
+  font-size: 10.5px; font-weight: 600; color: var(--text-dim); background: var(--bg-panel-solid);
+}
+.workload__day {
+  flex: 1; min-width: 36px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 0 2px 6px; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer;
+  transition: background-color 0.15s;
+}
+.workload__day.is-weekend { background: color-mix(in srgb, var(--text-faint) 7%, transparent); }
+@media (hover: hover) and (pointer: fine) { .workload__day:hover { background: var(--bg-input); } }
+.workload__day.is-selected { background: var(--bg-input); box-shadow: inset 0 0 0 1px var(--stroke-strong); }
+.workload__track { position: relative; width: 100%; height: var(--plot); display: block; }
+.workload__bar, .workload__over {
+  position: absolute; left: 22%; right: 22%; bottom: 0;
+  transform-origin: 50% 100%; animation: chart-grow 0.55s var(--ease-out) both; animation-delay: calc(var(--i) * 26ms);
+}
+.workload__bar { border-radius: 5px 5px 0 0; background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
+.workload__over {
+  border-radius: 5px 5px 0 0;
+  background: repeating-linear-gradient(135deg, var(--urgent) 0 5px, color-mix(in srgb, var(--urgent) 55%, transparent) 5px 9px);
+}
+.workload__value { position: absolute; left: 0; right: 0; text-align: center; font-size: 10.5px; font-weight: 700; color: var(--text-dim); white-space: nowrap; }
+.workload__weekday { font-size: 11px; color: var(--text-faint); margin-top: 4px; }
+.workload__date { font-size: 13px; font-weight: 700; }
+.workload__count { min-height: 14px; font-size: 10px; color: var(--text-faint); }
+.workload__overdue { display: inline-flex; align-items: center; gap: 2px; color: var(--warn); font-weight: 700; }
+.workload__day.is-today .workload__weekday { color: var(--accent); font-weight: 700; }
+.workload-day { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .chart__bar, .chart__wedge, .weekday-bar__fill, .workload__bar, .workload__over { animation: none; }
+}
+:root[data-motion='calm'] .chart__bar, :root[data-motion='calm'] .chart__wedge, :root[data-motion='calm'] .weekday-bar__fill,
+:root[data-motion='calm'] .workload__bar, :root[data-motion='calm'] .workload__over { animation: none; }
