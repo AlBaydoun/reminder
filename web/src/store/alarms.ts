@@ -72,6 +72,7 @@ const autoStopTimers = new Map<string, number>();
 const vibrateTimers = new Map<string, number>();
 let tickTimer: number | undefined;
 let pollTimer: number | undefined;
+let stopWatchingReminders: (() => void) | undefined;
 
 function clearAudio(reminderId: string) {
   handles.get(reminderId)?.stop();
@@ -154,6 +155,15 @@ export const useAlarms = create<AlarmState>((set, get) => ({
     void get().sync();
 
     pollTimer = window.setInterval(() => void get().sync(), POLL_MS);
+
+    // An alarm that was just set, changed or removed is handed on at once
+    // rather than at the next poll. On a phone the gap matters: set an alarm,
+    // put the phone down, and the app is suspended before a 30-second poll
+    // comes round — so the OS would never have heard about it.
+    stopWatchingReminders?.();
+    stopWatchingReminders = useData.subscribe((state, before) => {
+      if (state.reminders !== before.reminders && before.loaded) void get().sync();
+    });
     tickTimer = window.setInterval(() => tick(set, get), TICK_MS);
 
     // Coming back to the tab (or waking the device) re-checks immediately —
@@ -196,6 +206,8 @@ export const useAlarms = create<AlarmState>((set, get) => ({
   stop() {
     if (pollTimer !== undefined) window.clearInterval(pollTimer);
     if (tickTimer !== undefined) window.clearInterval(tickTimer);
+    stopWatchingReminders?.();
+    stopWatchingReminders = undefined;
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('online', onVisibility);
     navigator.serviceWorker?.removeEventListener('message', onServiceWorkerMessage);

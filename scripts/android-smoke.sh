@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install the APK on the running emulator, open it, and prove it stayed open.
+# Install the APK on the running emulator, open it, prove it stayed open, and
+# then drive it: see android-device-check.mjs.
 #
 #   scripts/android-smoke.sh <apk> <output dir>
 #
@@ -33,8 +34,8 @@ if grep -E "FATAL EXCEPTION|AndroidRuntime: Process: $pkg" "$out/logcat.txt"; th
   echo "The app crashed."
   status=1
 fi
-# The page reports its own errors through the web view's console.
-grep -E "Capacitor/Console.*(Uncaught|Error)" "$out/logcat.txt" | head -20 || true
-
 echo "screenshot: $(wc -c < "$out/first-launch.png") bytes"
-exit $status
+[ "$status" -eq 0 ] || exit "$status"
+
+# It starts. Now use it: set an alarm and ask Android whether it has it.
+node scripts/android-device-check.mjs "$out"

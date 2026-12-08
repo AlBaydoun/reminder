@@ -236,6 +236,10 @@ export const useData = create<DataState>((set, get) => ({
     set({ reminders: previous.filter((r) => r.id !== id) });
     try {
       await api.deleteReminder(id);
+      // Said again once it is true. The list was already right, but the alarm
+      // engine re-reads the schedule whenever this list changes, and the first
+      // time it looked the reminder was still on the server.
+      set((state) => ({ reminders: state.reminders.filter((r) => r.id !== id) }));
     } catch (err) {
       set({ reminders: previous });
       useUi.getState().toast((err as Error).message, 'error');

@@ -1,4 +1,4 @@
-import { isAndroid, isNative } from './bridge';
+import { isAndroid, isNative, plain } from './bridge';
 import { DEVICE_PREFIX } from './sounds';
 
 /**
@@ -42,7 +42,7 @@ async function plugin(): Promise<DeviceSoundsPlugin | null> {
   }
   try {
     const { registerPlugin } = await import('@capacitor/core');
-    cached = registerPlugin<DeviceSoundsPlugin>('DeviceSounds');
+    cached = plain(registerPlugin<DeviceSoundsPlugin>('DeviceSounds'));
   } catch {
     cached = null;
   }

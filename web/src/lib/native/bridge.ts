@@ -59,6 +59,25 @@ export const isIOS = (): boolean => platform === 'ios';
 export const isAndroid = (): boolean => platform === 'android';
 
 /** Is this plugin actually present? Guards every call below. */
+/**
+ * Make a Capacitor plugin safe to hand back from an async function.
+ *
+ * A plugin object answers to *any* method name by calling the native side, and
+ * that includes `then`. A promise that is resolved with such an object asks it
+ * for `then`, gets a function, calls it — and waits for an answer the native
+ * side will never give, because it has no method of that name. The symptom is
+ * `"LocalNotifications.then()" is not implemented` in the log and, far worse,
+ * an `await` that never returns: the code after it, which schedules the alarm,
+ * simply does not run. Nothing fails; nothing rings.
+ *
+ * So every plugin leaves this file behind a wrapper that has no `then`.
+ */
+export function plain<T extends object>(pluginObject: T): T {
+  return new Proxy(pluginObject, {
+    get: (target, prop) => (prop === 'then' ? undefined : Reflect.get(target, prop)),
+  });
+}
+
 async function plugin<T>(name: string, load: () => Promise<T>): Promise<T | null> {
   if (!isNative()) return null;
   try {
@@ -70,21 +89,21 @@ async function plugin<T>(name: string, load: () => Promise<T>): Promise<T | null
 }
 
 export const loadLocalNotifications = () =>
-  plugin('LocalNotifications', async () => (await import('@capacitor/local-notifications')).LocalNotifications);
+  plugin('LocalNotifications', async () => plain((await import('@capacitor/local-notifications')).LocalNotifications));
 
 export const loadHaptics = () =>
   plugin('Haptics', async () => await import('@capacitor/haptics'));
 
-export const loadApp = () => plugin('App', async () => (await import('@capacitor/app')).App);
+export const loadApp = () => plugin('App', async () => plain((await import('@capacitor/app')).App));
 
 export const loadStatusBar = () =>
   plugin('StatusBar', async () => await import('@capacitor/status-bar'));
 
 export const loadSplashScreen = () =>
-  plugin('SplashScreen', async () => (await import('@capacitor/splash-screen')).SplashScreen);
+  plugin('SplashScreen', async () => plain((await import('@capacitor/splash-screen')).SplashScreen));
 
 export const loadPreferences = () =>
-  plugin('Preferences', async () => (await import('@capacitor/preferences')).Preferences);
+  plugin('Preferences', async () => plain((await import('@capacitor/preferences')).Preferences));
 
 export const loadFilesystem = () =>
   plugin('Filesystem', async () => await import('@capacitor/filesystem'));

@@ -1,5 +1,5 @@
 import type { DueReminder } from '../types';
-import { isAndroid, isNative } from './bridge';
+import { isAndroid, isNative, plain } from './bridge';
 
 /**
  * The home screen's copy of what is coming next.
@@ -29,7 +29,7 @@ async function plugin(): Promise<WidgetPlugin | null> {
   }
   try {
     const { registerPlugin } = await import('@capacitor/core');
-    cached = registerPlugin<WidgetPlugin>('Widget');
+    cached = plain(registerPlugin<WidgetPlugin>('Widget'));
   } catch {
     cached = null;
   }
