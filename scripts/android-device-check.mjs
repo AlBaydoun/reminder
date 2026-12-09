@@ -76,7 +76,36 @@ const pending = () =>
   page.evaluate(async () => (await window.Capacitor.Plugins.LocalNotifications.getPending()).notifications);
 
 console.log('the app on Android');
-await page.waitForSelector('.shell', { timeout: 60000 });
+await page.waitForSelector('.shell', { state: 'attached', timeout: 60000 });
+// What the page believes about its own window. If the web view has been
+// given no room — the screen is off, or something else is in front — every
+// element measures as nothing, and saying so beats a timeout that does not.
+const describeWindow = () =>
+  page.evaluate(() => {
+    const element = document.querySelector('.shell');
+    const shell = element?.getBoundingClientRect();
+    const style = element ? getComputedStyle(element) : null;
+    return {
+      inner: `${window.innerWidth}x${window.innerHeight}`,
+      visibility: document.visibilityState,
+      shell: shell ? `${Math.round(shell.width)}x${Math.round(shell.height)}` : 'missing',
+      style: style ? `${style.display}/${style.visibility}` : 'missing',
+      root: document.documentElement.className,
+    };
+  });
+let seen = await describeWindow();
+for (let i = 0; i < 30 && (seen.inner.startsWith('0x') || seen.inner.endsWith('x0')); i++) {
+  adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP');
+  await page.waitForTimeout(1000);
+  seen = await describeWindow();
+}
+check('the page has a window to draw in', !/^0x|x0$/.test(seen.inner) && !/^0x|x0$/.test(seen.shell) && /\/visible$/.test(seen.style), JSON.stringify(seen));
+if (failures()) {
+  await shot('no-window.png');
+  console.log(adb('shell', 'dumpsys', 'window', 'windows').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|isKeyguard|mAwake|Not Responding/i.test(l)).join('\n'));
+  console.log(adb('shell', 'dumpsys', 'power').split('\n').filter((l) => /mWakefulness=|Display Power/i.test(l)).join('\n'));
+  process.exit(1);
+}
 check('runs as a phone app', await page.evaluate(() => window.Capacitor?.isNativePlatform?.() === true));
 if (await page.locator('.onboarding__skip').count()) await page.locator('.onboarding__skip').click();
 await page.waitForTimeout(1500);

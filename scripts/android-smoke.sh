@@ -13,6 +13,12 @@ out="$2"
 pkg=app.nexus.reminder
 mkdir -p "$out"
 
+# An emulator left alone dims and locks like any phone, and a web view with no
+# screen to draw on reports every element as having no size.
+adb shell svc power stayon true || true
+adb shell input keyevent KEYCODE_WAKEUP || true
+adb shell wm dismiss-keyguard || true
+
 adb install -r "$apk" || exit 1
 adb logcat -c
 # Notification permission is deliberately not granted here. Asking for it is
