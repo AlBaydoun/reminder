@@ -58,9 +58,22 @@ jobs:
       - name: Copy it into the Android project
         run: npm --workspace web exec cap sync android
 
+      # Keeps what Gradle downloads between runs, so most builds ask the
+      # public repositories for nothing.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Maven Central rate-limits shared CI addresses ("429 Too Many
+      # Requests") now and then. Gradle keeps what it already fetched, so a
+      # second attempt only has to fetch the rest.
       - name: Build the APK
         working-directory: web/android
-        run: ./gradlew assembleDebug --no-daemon --console=plain
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew assembleDebug --console=plain && exit 0
+            echo "Attempt $attempt failed; waiting before trying again."
+            sleep 90
+          done
+          exit 1
 
       - name: Name it
         run: |
