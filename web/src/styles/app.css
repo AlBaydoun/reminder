@@ -229,11 +229,15 @@
   /* Up and down only. Left to itself this becomes `auto` too, and one
      over-wide row turns the whole screen into something that slides. */
   overflow-x: hidden;
-  padding: 8px 24px 120px;
+  /* The side gutter has a name so the phone build can add the notch to it
+     rather than replace it. */
+  --view-gutter: 24px;
+  padding: 8px var(--view-gutter) 120px;
   max-width: 1180px;
   margin: 0 auto;
 }
 .view--galaxy {
+  --view-gutter: 0px;
   padding: 0;
   max-width: none;
   overflow: hidden;
@@ -1594,7 +1598,8 @@
     display: flex;
   }
   .view {
-    padding: 4px 14px 130px;
+    --view-gutter: 14px;
+    padding: 4px var(--view-gutter) 130px;
   }
   .topbar {
     padding: 10px 14px 4px;
@@ -2230,8 +2235,10 @@
   inset-inline: calc(10px + var(--safe-left, 0px)) calc(10px + var(--safe-right, 0px));
 }
 
+/* Added to the gutter, not instead of it. Set to the inset alone, this left
+   every screen's content hard against the edge of the glass. */
 .is-native .view {
-  padding-inline: calc(var(--safe-left, 0px)) calc(var(--safe-right, 0px));
+  padding-inline: calc(var(--view-gutter) + var(--safe-left, 0px)) calc(var(--view-gutter) + var(--safe-right, 0px));
 }
 
 /* The alarm and focus overlays cover the whole screen, notch included. */

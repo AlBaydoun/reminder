@@ -165,6 +165,12 @@ const health = await page.locator('.health').innerText();
 check('the alarms screen says they will reach you', (await page.locator('.health.is-ready').count()) === 1, health.replace(/\n+/g, ' | '));
 check('in a phone\'s terms, not a browser tab\'s', !/tab|home screen|Install/i.test(health + (await page.locator('.view--alarms .view__sub').innerText())));
 check('with no prompt to unlock browser sound', (await page.locator('.audio-unlock').count()) === 0);
+const gutter = await page.evaluate(() => {
+  const view = document.querySelector('.view').getBoundingClientRect();
+  const title = document.querySelector('.view__title').getBoundingClientRect();
+  return Math.round(title.left - view.left);
+});
+check('and the screen keeps its margin from the edge of the glass', gutter >= 12, `${gutter}px`);
 
 // Not at the next 30-second poll: a phone put down straight away suspends the
 // app before that comes round.
