@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Type,
   Save,
+  Share2,
   Sparkles,
   Trash2,
   Upload,
@@ -20,7 +21,8 @@ import { SoundPicker } from '../components/SoundPicker';
 import { Segmented, Spinner, Toggle } from '../components/ui';
 import { api, IS_ON_DEVICE } from '../lib/api';
 import { isNative } from '../lib/native/bridge';
-import { saveExportToDevice } from '../lib/native/export';
+import { lastCopyWhere } from '../lib/autoBackup';
+import { saveExportToDevice, shareExport } from '../lib/native/export';
 import { formatBytes } from '../lib/text';
 import { formatWhen } from '../lib/format';
 import { DEFAULT_CANVAS_FONT } from '../lib/fonts';
@@ -63,9 +65,7 @@ export function SettingsView() {
   }, [user?.name, user?.timezone]);
 
   const timezones =
-    typeof Intl.supportedValuesOf === 'function'
-      ? (Intl.supportedValuesOf('timeZone') as string[])
-      : [timezone, 'UTC'];
+    typeof Intl.supportedValuesOf === 'function' ? (Intl.supportedValuesOf('timeZone') as string[]) : [timezone, 'UTC'];
 
   const Section = ({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) => (
     <motion.section className="panel glass" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
@@ -274,7 +274,11 @@ export function SettingsView() {
           />
         </div>
 
-        <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => useStories.getState().openOnboarding()}>
+        <button
+          className="btn"
+          style={{ alignSelf: 'flex-start' }}
+          onClick={() => useStories.getState().openOnboarding()}
+        >
           <Sparkles size={15} />
           {dict.onboarding.replay}
         </button>
@@ -359,12 +363,20 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
         <h2>{dict.backup.title}</h2>
       </header>
 
-      <p className="muted">{dict.backup.subtitle}</p>
+      <p className="muted">{IS_ON_DEVICE ? dict.backup.phoneSubtitle : dict.backup.subtitle}</p>
       <p className="faint">
         {lastNightly
-          ? dict.backup.lastBackup.replace('{when}', formatWhen(lastNightly, locale, dict))
-          : dict.backup.never}
+          ? (IS_ON_DEVICE ? dict.backup.phoneLast : dict.backup.lastBackup).replace(
+              '{when}',
+              formatWhen(lastNightly, locale, dict),
+            )
+          : IS_ON_DEVICE
+            ? dict.backup.phoneNever
+            : dict.backup.never}
       </p>
+      {IS_ON_DEVICE && lastCopyWhere() && (
+        <p className="faint">{dict.backup.phoneWhere.replace('{where}', lastCopyWhere()!)}</p>
+      )}
 
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <button className="btn" disabled={busy} onClick={() => void run(() => api.createBackup(), dict.backup.created)}>
@@ -373,19 +385,29 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
         </button>
         {isNative() ? (
           // A web view has no downloads, so the app writes the file itself.
-          <button
-            className="btn"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                const saved = await saveExportToDevice(api.exportUrl());
-                if (saved) toast(dict.backup.savedTo.replace('{where}', saved.where), 'success');
-              })
-            }
-          >
-            <Download size={15} />
-            {dict.backup.exportNow}
-          </button>
+          <>
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const saved = await saveExportToDevice(api.exportUrl());
+                  if (saved) toast(dict.backup.savedTo.replace('{where}', saved.where), 'success');
+                })
+              }
+            >
+              <Download size={15} />
+              {dict.backup.exportNow}
+            </button>
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() => void run(() => shareExport(api.exportUrl(), dict.backup.title))}
+            >
+              <Share2 size={15} />
+              {dict.backup.share}
+            </button>
+          </>
         ) : (
           <a className="btn" href={api.exportUrl()} download>
             <Download size={15} />
@@ -396,14 +418,16 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
           <Upload size={15} />
           {dict.backup.import}
         </button>
-        <button
-          className="btn btn-ghost"
-          disabled={busy}
-          onClick={() => void run(() => api.runNightlyBackup(), dict.backup.created)}
-        >
-          <RotateCcw size={15} />
-          {dict.backup.runNightly}
-        </button>
+        {!IS_ON_DEVICE && (
+          <button
+            className="btn btn-ghost"
+            disabled={busy}
+            onClick={() => void run(() => api.runNightlyBackup(), dict.backup.created)}
+          >
+            <RotateCcw size={15} />
+            {dict.backup.runNightly}
+          </button>
+        )}
         <Segmented<'replace' | 'merge'>
           ariaLabel={dict.backup.restore}
           value={mode}
@@ -443,7 +467,9 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
           <div key={backup.id} className="backup-row">
             <span className={`chip chip--tiny ${backup.kind === 'nightly' ? 'is-active' : ''}`}>
               {backup.kind === 'nightly'
-                ? dict.backup.nightly
+                ? IS_ON_DEVICE
+                  ? dict.backup.daily
+                  : dict.backup.nightly
                 : backup.kind === 'manual'
                   ? dict.backup.manual
                   : dict.backup.preRestore}
@@ -454,9 +480,24 @@ function BackupPanel({ onRestored }: { onRestored(): void }) {
             </span>
             {backup.available ? (
               <>
-                <a className="btn btn-sm btn-ghost" href={api.backupDownloadUrl(backup.id)} download>
-                  <Download size={14} />
-                </a>
+                {isNative() ? (
+                  <button
+                    className="btn btn-sm btn-ghost"
+                    aria-label={dict.backup.share}
+                    onClick={() => void run(() => shareExport(api.backupDownloadUrl(backup.id), dict.backup.title))}
+                  >
+                    <Share2 size={14} />
+                  </button>
+                ) : (
+                  <a
+                    className="btn btn-sm btn-ghost"
+                    aria-label={dict.backup.download}
+                    href={api.backupDownloadUrl(backup.id)}
+                    download
+                  >
+                    <Download size={14} />
+                  </a>
+                )}
                 <button
                   className="btn btn-sm"
                   disabled={busy}

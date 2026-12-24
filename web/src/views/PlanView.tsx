@@ -6,6 +6,7 @@ import { EmptyState } from '../components/ui';
 import { useNow } from '../lib/clock';
 import { planDay, type PlanBlock } from '../lib/planner';
 import { useAuth } from '../store/auth';
+import { formatTime } from '../lib/format';
 import { useData } from '../store/data';
 import { useFocusSession } from '../store/focusSession';
 import { useTranslation, useUi } from '../store/ui';
@@ -44,11 +45,7 @@ export function PlanView() {
     [items, reminders, user, now],
   );
 
-  const timeFormat = useMemo(
-    () => new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }),
-    [locale],
-  );
-  const at = (iso: string) => timeFormat.format(new Date(iso));
+  const at = (iso: string) => formatTime(iso, locale);
 
   const peakHour = useMemo(() => {
     let best = 0;

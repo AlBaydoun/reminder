@@ -87,10 +87,12 @@ check('it is still there after a restart', (await page.getByText(title, { exact:
 check('the introduction is not shown twice', (await page.locator('.onboarding').count()) === 0);
 
 console.log('settings');
+await page.waitForTimeout(1500);
 await page.goto(base + 'settings', { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(1800);
 const settings = await page.locator('.view--settings').innerText().catch(() => '');
 check('says where the data is kept', /Kept on this phone/.test(settings));
+check('has already made today\'s copy, unasked', /Last daily copy: Today/.test(settings));
 check('offers no account to sign out of', (await page.getByText('Sign out', { exact: true }).count()) === 0);
 
 check('asked nothing of a server', apiCalls.length === 0, apiCalls.slice(0, 3).join(' '));

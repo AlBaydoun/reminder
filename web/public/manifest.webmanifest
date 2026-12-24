@@ -15,7 +15,13 @@
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "add", "text": "add_text", "url": "add_url" }
+  },
   "shortcuts": [
+    { "name": "Add a task", "url": "./?add" },
     { "name": "Alarms", "url": "./alarms" },
     { "name": "Draw", "url": "./draw" }
   ]

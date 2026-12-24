@@ -18,7 +18,7 @@
 
   --text: #eef1ff;
   --text-dim: #a4abd4;
-  --text-faint: #6f76a3;
+  --text-faint: #8189b6;
 
   --accent: #7ce7ff;
   --accent-2: #a68bff;
@@ -76,7 +76,7 @@
 
   --text: #131731;
   --text-dim: #4b5484;
-  --text-faint: #7b83ac;
+  --text-faint: #5f6793;
 
   /* Darker than the dark theme's cyan so it reads as text on white (5.2:1). */
   --accent: #07759a;

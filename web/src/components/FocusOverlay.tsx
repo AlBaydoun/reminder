@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
+import { useLayer } from '../lib/layers';
 import { Check, Pause, Play, Plus, X } from 'lucide-react';
 import { lazy, Suspense, useEffect } from 'react';
 import { useNow } from '../lib/clock';
@@ -45,10 +46,12 @@ export function FocusOverlay() {
     if (item && running && remaining <= 0 && !session.finished) session.markFinished(item.title);
   }, [item, running, remaining, session]);
 
+  // Back leaves a session running: putting the phone down is not giving up.
+  useLayer(Boolean(session.itemId), () => session.stop(), { back: false });
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!session.itemId) return;
-      if (event.key === 'Escape') session.stop();
       if (event.key === ' ' && (event.target as HTMLElement)?.tagName !== 'INPUT') {
         event.preventDefault();
         running ? session.pause() : session.resume();

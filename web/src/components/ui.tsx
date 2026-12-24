@@ -2,6 +2,7 @@ import { EmptyArt, type EmptyArtKind } from './EmptyArt';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
+import { useLayer } from '../lib/layers';
 import { useUi } from '../store/ui';
 
 /** Ring that fills clockwise — used for category completion everywhere. */
@@ -105,6 +106,7 @@ export function Modal({
   children,
   footer,
   width = 560,
+  place = 'center',
 }: {
   open: boolean;
   onClose(): void;
@@ -112,31 +114,33 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
   width?: number;
+  /** Top keeps clear of a phone's keyboard; bottom sits under the thumb. */
+  place?: 'center' | 'top' | 'bottom';
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const returnFocusTo = useRef<Element | null>(null);
   const labelId = useId();
+  const { dict } = useUi.getState();
+  useLayer(open, onClose);
 
   useEffect(() => {
     if (!open) return;
     returnFocusTo.current = document.activeElement;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    const timer = window.setTimeout(() => panelRef.current?.focus(), 40);
+    // Unless something inside asked for the focus first, such as a text field.
+    const timer = window.setTimeout(() => {
+      if (!panelRef.current?.contains(document.activeElement)) panelRef.current?.focus();
+    }, 40);
     return () => {
-      document.removeEventListener('keydown', onKey);
       window.clearTimeout(timer);
       (returnFocusTo.current as HTMLElement | null)?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>
       {open && (
         <motion.div
-          className="modal-backdrop"
+          className={`modal-backdrop modal-backdrop--${place}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -160,7 +164,7 @@ export function Modal({
             {title && (
               <header className="modal__head">
                 <h2 id={labelId}>{title}</h2>
-                <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+                <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={dict.common.close}>
                   <X size={18} />
                 </button>
               </header>
@@ -187,12 +191,8 @@ export function Drawer({
   title?: ReactNode;
 }) {
   const dir = useUi((s) => s.dir);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const { dict } = useUi.getState();
+  useLayer(open, onClose);
 
   const offscreen = dir === 'rtl' ? -420 : 420;
 
@@ -218,7 +218,7 @@ export function Drawer({
           >
             <header className="drawer__head">
               <div className="grow truncate">{title}</div>
-              <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+              <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label={dict.common.close}>
                 <X size={18} />
               </button>
             </header>

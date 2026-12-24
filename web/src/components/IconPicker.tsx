@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ICON_GROUPS, iconsIn, recentIcons, rememberIcon, searchIcons, type IconGroup } from '../lib/icons';
+import { useLayer } from '../lib/layers';
 import { useCalm } from '../lib/useCalm';
 import { useTranslation } from '../store/ui';
 
@@ -23,6 +24,7 @@ export function IconPicker({
   const { dict } = useTranslation();
   const t = dict.icons;
   const calm = useCalm();
+  useLayer(true, onClose);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<IconGroup>('popular');
   const recents = useMemo(() => recentIcons(), []);
@@ -44,12 +46,6 @@ export function IconPicker({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.12 } }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          e.stopPropagation();
-          onClose();
-        }
-      }}
     >
       <div className="icon-picker__search">
         <Search size={15} />

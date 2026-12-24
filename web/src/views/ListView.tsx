@@ -104,7 +104,7 @@ export function ListView() {
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'open' as const, label: dict.nav.today },
+            { value: 'open' as const, label: dict.item.open },
             { value: 'all' as const, label: dict.common.all },
             { value: 'done' as const, label: dict.item.completed },
           ]}

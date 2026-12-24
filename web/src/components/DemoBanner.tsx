@@ -15,6 +15,9 @@ const DISMISS_KEY = 'nexus.demoNoticeSeen';
 export function DemoBanner() {
   const { dict } = useTranslation();
   const [open, setOpen] = useState(() => localStorage.getItem(DISMISS_KEY) !== 'true');
+  // On a phone the full notice covers half the first screen anyone sees, so it
+  // opens as one line there and says the rest when asked.
+  const [brief, setBrief] = useState(() => window.innerWidth < 700);
   const [resetting, setResetting] = useState(false);
 
   if (!IS_DEMO) return null;
@@ -46,16 +49,24 @@ export function DemoBanner() {
             <Info size={18} className="demo-notice__icon" />
             <div className="grow">
               <strong>{dict.demo.title}</strong>
-              <p className="muted">{dict.demo.body}</p>
+              <p className="muted">{brief ? dict.demo.short : dict.demo.body}</p>
               <div className="demo-notice__actions">
-                <a className="btn btn-sm" href={SOURCE_URL} target="_blank" rel="noreferrer">
-                  <Github size={14} />
-                  {dict.demo.source}
-                </a>
-                <button className="btn btn-sm btn-ghost" onClick={() => void reset()} disabled={resetting}>
-                  <RotateCcw size={14} />
-                  {dict.demo.reset}
-                </button>
+                {brief ? (
+                  <button className="btn btn-sm btn-ghost" onClick={() => setBrief(false)}>
+                    {dict.demo.details}
+                  </button>
+                ) : (
+                  <>
+                    <a className="btn btn-sm" href={SOURCE_URL} target="_blank" rel="noreferrer">
+                      <Github size={14} />
+                      {dict.demo.source}
+                    </a>
+                    <button className="btn btn-sm btn-ghost" onClick={() => void reset()} disabled={resetting}>
+                      <RotateCcw size={14} />
+                      {dict.demo.reset}
+                    </button>
+                  </>
+                )}
                 <button className="btn btn-sm btn-primary" onClick={dismiss}>
                   {dict.demo.dismiss}
                 </button>
@@ -69,7 +80,14 @@ export function DemoBanner() {
       </AnimatePresence>
 
       {!open && (
-        <button className="demo-chip" onClick={() => setOpen(true)} title={dict.demo.title}>
+        <button
+          className="demo-chip"
+          onClick={() => {
+            setBrief(false);
+            setOpen(true);
+          }}
+          title={dict.demo.title}
+        >
           {dict.demo.badge}
         </button>
       )}

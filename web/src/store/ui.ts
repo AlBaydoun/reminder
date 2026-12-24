@@ -32,6 +32,8 @@ interface UiState {
   toasts: Toast[];
   commandPaletteOpen: boolean;
   voiceOpen: boolean;
+  captureOpen: boolean;
+  moreOpen: boolean;
   detailItemId: string | null;
 
   setLocale(locale: Locale): void;
@@ -45,6 +47,8 @@ interface UiState {
   dismissToast(id: string): void;
   setCommandPalette(open: boolean): void;
   setVoiceOpen(open: boolean): void;
+  setCapture(open: boolean): void;
+  setMore(open: boolean): void;
   openDetail(id: string | null): void;
 }
 
@@ -145,6 +149,8 @@ export const useUi = create<UiState>((set, get) => ({
   toasts: [],
   commandPaletteOpen: false,
   voiceOpen: false,
+  captureOpen: false,
+  moreOpen: false,
   detailItemId: null,
 
   setLocale(locale) {
@@ -204,6 +210,12 @@ export const useUi = create<UiState>((set, get) => ({
   },
   setVoiceOpen(open) {
     set({ voiceOpen: open });
+  },
+  setCapture(open) {
+    set({ captureOpen: open });
+  },
+  setMore(open) {
+    set({ moreOpen: open });
   },
   openDetail(id) {
     set({ detailItemId: id });

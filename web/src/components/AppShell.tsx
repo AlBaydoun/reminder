@@ -1,45 +1,21 @@
 import { motion } from 'framer-motion';
-import { Activity, AlarmClock, BellOff, CalendarClock, CalendarRange, FolderTree, Layers, LayoutGrid, LogOut, Mic, Moon, Orbit, PenLine, Repeat, RotateCcw, Search, Settings, Sprout, Sun, Sunrise, Target, Trash2, Trophy } from 'lucide-react';
+import { BellOff, LogOut, Menu, Mic, Moon, Plus, RotateCcw, Search, Settings, Sun, Trash2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { api, IS_DEMO, IS_ON_DEVICE } from '../lib/api';
+import { IS_DEMO, IS_ON_DEVICE } from '../lib/api';
+import { NAV, TAB_ROUTES } from '../lib/navigation';
 import { isNative } from '../lib/native/bridge';
 import { unlockAudio, isAudioUnlocked, onAudioUnlock } from '../lib/audio/player';
 import { useAlarms } from '../store/alarms';
 import { useAuth } from '../store/auth';
 import { useTranslation, useUi } from '../store/ui';
 import { AuroraBackground } from './AuroraBackground';
+import { CaptureSheet } from './CaptureSheet';
 import { ConnectionBar } from './ConnectionBar';
+import { MoreSheet, resetDemo } from './MoreSheet';
 import { NextAlarmBar } from './NextAlarmBar';
 
-interface NavEntry {
-  to: string;
-  icon: typeof Sunrise;
-  key: keyof typeof NAV_KEYS;
-  /** Only the root route needs exact matching, or it stays highlighted everywhere. */
-  end?: boolean;
-}
-
-const NAV_KEYS = {
-  today: 1, plan: 1, cards: 1, progress: 1, garden: 1, habits: 1, matrix: 1, galaxy: 1, list: 1, focus: 1, timeline: 1, alarms: 1, canvas: 1, insights: 1,
-} as const;
-
-const NAV: NavEntry[] = [
-  { to: '/', icon: Sunrise, key: 'today', end: true },
-  { to: '/plan', icon: CalendarClock, key: 'plan' },
-  { to: '/cards', icon: Layers, key: 'cards' },
-  { to: '/progress', icon: Trophy, key: 'progress' },
-  { to: '/garden', icon: Sprout, key: 'garden' },
-  { to: '/habits', icon: Repeat, key: 'habits' },
-  { to: '/matrix', icon: LayoutGrid, key: 'matrix' },
-  { to: '/galaxy', icon: Orbit, key: 'galaxy' },
-  { to: '/list', icon: FolderTree, key: 'list' },
-  { to: '/focus', icon: Target, key: 'focus' },
-  { to: '/timeline', icon: CalendarRange, key: 'timeline' },
-  { to: '/alarms', icon: AlarmClock, key: 'alarms' },
-  { to: '/draw', icon: PenLine, key: 'canvas' },
-  { to: '/insights', icon: Activity, key: 'insights' },
-];
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { dict } = useTranslation();
@@ -74,6 +50,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [ui]);
 
+  const tabs = NAV.filter((entry) => TAB_ROUTES.includes(entry.to));
+  const renderTab = ({ to, icon: Icon, key, end }: (typeof NAV)[number]) => (
+    <NavLink key={to} to={to} end={end} className={({ isActive }) => `tabbar__item ${isActive ? 'is-active' : ''}`}>
+      <Icon size={20} />
+      <span>{dict.nav[key]}</span>
+      {key === 'alarms' && armedCount > 0 && <span className="tabbar__badge mono">{armedCount}</span>}
+    </NavLink>
+  );
+
   return (
     <div className="shell">
       <AuroraBackground />
@@ -90,13 +75,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               to={to}
               end={end}
               className={({ isActive }) => `rail__item ${isActive ? 'is-active' : ''}`}
-              title={dict.nav[key as keyof typeof dict.nav]}
+              title={dict.nav[key]}
             >
               {location.pathname === to && (
                 <motion.span layoutId="rail-active" className="rail__active" transition={{ type: 'spring', stiffness: 350, damping: 30 }} />
               )}
               <Icon size={20} />
-              <span className="rail__label">{dict.nav[key as keyof typeof dict.nav]}</span>
+              <span className="rail__label">{dict.nav[key]}</span>
               {key === 'alarms' && armedCount > 0 && <span className="rail__badge mono">{armedCount}</span>}
             </NavLink>
           ))}
@@ -115,11 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               className="rail__item"
               title={dict.demo.reset}
-              onClick={async () => {
-                if (!window.confirm(dict.demo.resetConfirm)) return;
-                await api.logout();
-                window.location.reload();
-              }}
+              onClick={() => void resetDemo(dict.demo.resetConfirm)}
             >
               <RotateCcw size={19} />
               <span className="rail__label">{dict.demo.reset}</span>
@@ -140,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button className="topbar__search glass" onClick={() => ui.setCommandPalette(true)}>
             <Search size={16} />
             <span className="grow truncate faint">{dict.common.searchPlaceholder}</span>
-            <kbd className="palette__kbd">⌘K</kbd>
+            <kbd className="palette__kbd">{IS_MAC ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
 
           <ConnectionBar />
@@ -163,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.94 }}
             aria-label={dict.voice.tapToSpeak}
-            title={`${dict.voice.tapToSpeak} (⌘J)`}
+            title={`${dict.voice.tapToSpeak} (${IS_MAC ? '⌘J' : 'Ctrl J'})`}
           >
             <Mic size={19} />
           </motion.button>
@@ -173,18 +154,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <nav className="tabbar glass" aria-label={dict.app.name}>
-        {NAV.slice(0, 5).map(({ to, icon: Icon, key, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) => `tabbar__item ${isActive ? 'is-active' : ''}`}
-          >
-            <Icon size={20} />
-            <span>{dict.nav[key as keyof typeof dict.nav]}</span>
-          </NavLink>
-        ))}
+        {tabs.slice(0, 2).map(renderTab)}
+        <button className="tabbar__add" onClick={() => ui.setCapture(true)} aria-label={dict.item.newItem}>
+          <Plus size={24} />
+        </button>
+        {tabs.slice(2).map(renderTab)}
+        <button
+          className={`tabbar__item ${TAB_ROUTES.includes(location.pathname) ? '' : 'is-active'}`}
+          onClick={() => ui.setMore(true)}
+          aria-haspopup="dialog"
+        >
+          <Menu size={20} />
+          <span>{dict.nav.more}</span>
+        </button>
       </nav>
+
+      <CaptureSheet />
+      <MoreSheet />
 
       {/* Not on a phone: there the OS plays the alarm, with nothing to unlock. */}
       {!audioReady && !isNative() && <AudioUnlockPrompt />}

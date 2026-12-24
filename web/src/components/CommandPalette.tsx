@@ -3,6 +3,7 @@ import { CornerDownLeft, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { NAV } from '../lib/navigation';
 import { itemPath, useData } from '../store/data';
 import { useTranslation, useUi } from '../store/ui';
 import { Modal } from './ui';
@@ -56,14 +57,7 @@ export function CommandPalette() {
 
   const navigationCommands = useMemo<Command[]>(
     () => [
-      { id: 'nav-today', label: dict.nav.today, icon: '☀️', run: () => navigate('/') },
-      { id: 'nav-galaxy', label: dict.nav.galaxy, icon: '🪐', run: () => navigate('/galaxy') },
-      { id: 'nav-list', label: dict.nav.list, icon: '🗂️', run: () => navigate('/list') },
-      { id: 'nav-focus', label: dict.nav.focus, icon: '🎯', run: () => navigate('/focus') },
-      { id: 'nav-timeline', label: dict.nav.timeline, icon: '📊', run: () => navigate('/timeline') },
-      { id: 'nav-canvas', label: dict.nav.canvas, icon: '✏️', run: () => navigate('/draw') },
-      { id: 'nav-alarms', label: dict.nav.alarms, icon: '⏰', run: () => navigate('/alarms') },
-      { id: 'nav-insights', label: dict.nav.insights, icon: '📈', run: () => navigate('/insights') },
+      ...NAV.map(({ to, key, emoji }) => ({ id: `nav-${key}`, label: dict.nav[key], icon: emoji, run: () => navigate(to) })),
       { id: 'nav-settings', label: dict.nav.settings, icon: '⚙️', run: () => navigate('/settings') },
       { id: 'nav-trash', label: dict.nav.trash, icon: '🗑️', run: () => navigate('/trash') },
       { id: 'voice', label: dict.voice.title, icon: '🎙️', run: () => setVoiceOpen(true) },

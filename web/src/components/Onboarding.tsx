@@ -1,6 +1,7 @@
 import { animate, motion, useMotionValue, type PanInfo, type Variants } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Bell, CalendarDays, Mic } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayer } from '../lib/layers';
 import { useCalm } from '../lib/useCalm';
 import { useAuth } from '../store/auth';
 import { useProgress } from '../store/progress';
@@ -101,9 +102,10 @@ function OnboardingDialog() {
     nextButton.current?.focus({ preventScroll: true });
   }, []);
 
+  useLayer(true, finish);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') finish();
       const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
       const backward = rtl ? 'ArrowRight' : 'ArrowLeft';
       if (event.key === forward) go(index + 1);
@@ -111,7 +113,7 @@ function OnboardingDialog() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [finish, go, index, rtl]);
+  }, [go, index, rtl]);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     // Turn the offset and speed into "forward" or "back" in reading order:

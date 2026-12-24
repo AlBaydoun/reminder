@@ -1,3 +1,4 @@
+import { closeTopLayer } from '../layers';
 import { isNative, loadApp, loadLocalNotifications } from './bridge';
 
 /**
@@ -54,6 +55,15 @@ export async function attachNativeListeners(handlers: NativeAlarmHandlers): Prom
       if (isActive) handlers.onResume();
     });
     cleanups.push(() => void stateChange.remove());
+
+    // Android's Back. Left alone it walks the page history even with a task
+    // open on top, so the screen changed underneath and the task stayed.
+    const back = await App.addListener('backButton', ({ canGoBack }) => {
+      if (closeTopLayer()) return;
+      if (canGoBack) window.history.back();
+      else void App.minimizeApp();
+    });
+    cleanups.push(() => void back.remove());
   }
 }
 

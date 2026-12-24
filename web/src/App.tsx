@@ -1,16 +1,16 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
+import { runDailyBackup } from './lib/autoBackup';
 import { onSynced } from './lib/offline';
 import { useProgress } from './store/progress';
 import { CelebrationLayer } from './components/game/CelebrationLayer';
-import { Onboarding } from './components/Onboarding';
-import { RecapStories } from './components/RecapStories';
 import { useStories } from './store/stories';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { AlarmOverlay } from './components/AlarmOverlay';
 import { AppShell } from './components/AppShell';
 import { AuthScreen } from './components/AuthScreen';
 import { CommandPalette } from './components/CommandPalette';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { DemoBanner } from './components/DemoBanner';
 import { FocusOverlay } from './components/FocusOverlay';
 import { ItemDetail } from './components/ItemDetail';
@@ -21,57 +21,76 @@ import { useAlarms } from './store/alarms';
 import { useAuth } from './store/auth';
 import { useData } from './store/data';
 import { useUi } from './store/ui';
-import { AlarmsView } from './views/AlarmsView';
-import { CanvasView } from './views/CanvasView';
-import { FocusView } from './views/FocusView';
-import { PlanView } from './views/PlanView';
-import { CardsView } from './views/CardsView';
-import { GardenView } from './views/GardenView';
-import { HabitsView } from './views/HabitsView';
-import { MatrixView } from './views/MatrixView';
-import { ProgressView } from './views/ProgressView';
-import { GalaxyView } from './views/GalaxyView';
-import { InsightsView } from './views/InsightsView';
-import { ListView } from './views/ListView';
-import { SettingsView } from './views/SettingsView';
-import { TimelineView } from './views/TimelineView';
 import { TodayView } from './views/TodayView';
-import { TrashView } from './views/TrashView';
 
-/** Cross-fades between views without remounting the shell around them. */
+/**
+ * Today is what people open the app to see, so it is the only screen in the
+ * first download. The others follow once it is up, before anyone can tap one.
+ */
+const waiting: Array<() => Promise<unknown>> = [];
+function screen<K extends string>(name: K, load: () => Promise<Record<K, ComponentType>>) {
+  waiting.push(load);
+  return lazy(() => load().then((module) => ({ default: module[name] })));
+}
+
+const AlarmsView = screen('AlarmsView', () => import('./views/AlarmsView'));
+const CanvasView = screen('CanvasView', () => import('./views/CanvasView'));
+const FocusView = screen('FocusView', () => import('./views/FocusView'));
+const PlanView = screen('PlanView', () => import('./views/PlanView'));
+const CardsView = screen('CardsView', () => import('./views/CardsView'));
+const GardenView = screen('GardenView', () => import('./views/GardenView'));
+const HabitsView = screen('HabitsView', () => import('./views/HabitsView'));
+const MatrixView = screen('MatrixView', () => import('./views/MatrixView'));
+const ProgressView = screen('ProgressView', () => import('./views/ProgressView'));
+const GalaxyView = screen('GalaxyView', () => import('./views/GalaxyView'));
+const InsightsView = screen('InsightsView', () => import('./views/InsightsView'));
+const ListView = screen('ListView', () => import('./views/ListView'));
+const SettingsView = screen('SettingsView', () => import('./views/SettingsView'));
+const TimelineView = screen('TimelineView', () => import('./views/TimelineView'));
+const TrashView = screen('TrashView', () => import('./views/TrashView'));
+const Onboarding = screen('Onboarding', () => import('./components/Onboarding'));
+const RecapStories = screen('RecapStories', () => import('./components/RecapStories'));
+
+/**
+ * Each screen eases in; the old one simply goes. Waiting for it to animate out
+ * first made every tap feel late, and an exit that never reported finishing
+ * left people stuck on a screen they had already left.
+ */
 function AnimatedRoutes() {
   const location = useLocation();
   return (
-    <AnimatePresence mode="wait">
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -8 }}
-        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        style={{ height: '100%' }}
-      >
-        <Routes location={location}>
-          <Route path="/" element={<TodayView />} />
-          <Route path="/galaxy" element={<GalaxyView />} />
-          <Route path="/list" element={<ListView />} />
-          <Route path="/plan" element={<PlanView />} />
-          <Route path="/cards" element={<CardsView />} />
-          <Route path="/progress" element={<ProgressView />} />
-          <Route path="/garden" element={<GardenView />} />
-          <Route path="/habits" element={<HabitsView />} />
-          <Route path="/matrix" element={<MatrixView />} />
-          <Route path="/focus" element={<FocusView />} />
-          <Route path="/timeline" element={<TimelineView />} />
-          <Route path="/alarms" element={<AlarmsView />} />
-          <Route path="/draw" element={<CanvasView />} />
-          <Route path="/insights" element={<InsightsView />} />
-          <Route path="/settings" element={<SettingsView />} />
-          <Route path="/trash" element={<TrashView />} />
-          <Route path="*" element={<TodayView />} />
-        </Routes>
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      key={location.pathname}
+      data-route={location.pathname}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      style={{ height: '100%' }}
+    >
+      <ErrorBoundary>
+        <Suspense fallback={<CenteredSpinner />}>
+          <Routes location={location}>
+            <Route path="/" element={<TodayView />} />
+            <Route path="/galaxy" element={<GalaxyView />} />
+            <Route path="/list" element={<ListView />} />
+            <Route path="/plan" element={<PlanView />} />
+            <Route path="/cards" element={<CardsView />} />
+            <Route path="/progress" element={<ProgressView />} />
+            <Route path="/garden" element={<GardenView />} />
+            <Route path="/habits" element={<HabitsView />} />
+            <Route path="/matrix" element={<MatrixView />} />
+            <Route path="/focus" element={<FocusView />} />
+            <Route path="/timeline" element={<TimelineView />} />
+            <Route path="/alarms" element={<AlarmsView />} />
+            <Route path="/draw" element={<CanvasView />} />
+            <Route path="/insights" element={<InsightsView />} />
+            <Route path="/settings" element={<SettingsView />} />
+            <Route path="/trash" element={<TrashView />} />
+            <Route path="*" element={<TodayView />} />
+          </Routes>
+        </Suspense>
+      </ErrorBoundary>
+    </motion.div>
   );
 }
 
@@ -83,6 +102,9 @@ function SignedInApp() {
   const loaded = useData((s) => s.loaded);
   const onboardedAt = useAuth((s) => s.user?.settings.onboardedAt);
   const dailyGoal = useAuth((s) => s.user?.settings.dailyGoal);
+
+  const onboardingOpen = useStories((s) => s.onboarding);
+  const recapOpen = useStories((s) => s.recap !== null);
 
   // The introduction, once per account — so it follows the person to a new
   // device as already seen, rather than greeting them again.
@@ -111,6 +133,15 @@ function SignedInApp() {
     };
   }, [refresh, refreshSounds, startAlarms, stopAlarms]);
 
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = window.setTimeout(() => {
+      for (const load of waiting) void load().catch(() => undefined);
+      void runDailyBackup().catch((error) => console.warn('The daily copy could not be saved', error));
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [loaded]);
+
   // Bring the workspace back in sync after the tab has been in the background.
   useEffect(() => {
     const onVisible = () => {
@@ -127,8 +158,10 @@ function SignedInApp() {
       <CommandPalette />
       <VoicePanel />
       <CelebrationLayer />
-      <Onboarding />
-      <RecapStories />
+      <Suspense fallback={null}>
+        {onboardingOpen && <Onboarding />}
+        {recapOpen && <RecapStories />}
+      </Suspense>
     </BrowserRouter>
   );
 }

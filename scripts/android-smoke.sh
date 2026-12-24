@@ -43,4 +43,19 @@ echo "screenshot: $(wc -c < "$out/first-launch.png") bytes"
 [ "$status" -eq 0 ] || exit "$status"
 
 # It starts. Now use it: set an alarm and ask Android whether it has it.
-node scripts/android-device-check.mjs "$out"
+node scripts/android-device-check.mjs "$out" || exit 1
+
+# The list lives only on this phone, so the next opening must leave a copy of
+# it outside the app, without being asked.
+adb shell am force-stop "$pkg"
+adb shell am start -W -n "$pkg/.MainActivity" || exit 1
+for _ in $(seq 30); do
+  copy="$(adb shell 'ls /sdcard/Documents/Nexus/nexus-auto-*.json 2>/dev/null' | tr -d '\r' | head -1)"
+  [ -n "$copy" ] && break
+  sleep 2
+done
+if [ -z "$copy" ] || ! adb shell cat "$copy" | grep -q '"format":"nexus-backup"'; then
+  echo "FAIL  no daily copy in Documents/Nexus"
+  exit 1
+fi
+echo "  ok   a daily copy was saved: $copy"

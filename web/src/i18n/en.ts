@@ -45,6 +45,7 @@ export const en = {
     of: 'of',
   },
   nav: {
+    more: 'More',
     today: 'Today',
     plan: 'Plan',
     cards: 'Cards',
@@ -81,6 +82,8 @@ export const en = {
     demoHint: 'Your data is stored on your own server and backed up every night.',
   },
   item: {
+    captureHint: 'Type it the way you\'d say it: “call the bank tomorrow at 9”. Enter adds it.',
+    open: 'Open',
     newItem: 'New item',
     newIn: 'New in {name}',
     title: 'Title',
@@ -284,6 +287,9 @@ export const en = {
     none: 'Nothing needs your attention. Everything is on track.',
   },
   galaxy: {
+    resting: 'The galaxy is resting',
+    restingBody: 'Calm motion keeps 3D switched off. Your categories are all in Everything.',
+    showOnce: 'Show it this once',
     title: 'Galaxy',
     hint: 'Drag to orbit, scroll to zoom, click a world to enter it',
     enter: 'Enter',
@@ -363,7 +369,19 @@ export const en = {
     handwritingUnavailable:
       'Your browser has no built-in handwriting engine, so Nexus falls back to its own shape and character recognizer.',
   },
+  insightsIntro: 'What you finished, when you do it best, and what is coming',
+  crash: {
+    title: 'This screen ran into a problem',
+    body: 'Your tasks and alarms are safe. Reloading usually fixes it.',
+    reload: 'Reload',
+  },
   backup: {
+    phoneSubtitle: 'Your list lives only on this phone, so a copy is made the first time you open Nexus each day.',
+    phoneWhere: 'Latest copy: {where}',
+    phoneNever: 'No daily copy has been made yet',
+    phoneLast: 'Last daily copy: {when}',
+    daily: 'Daily',
+    share: 'Send a copy',
     title: 'Backups',
     subtitle: 'A full copy of everything is written every night',
     nightly: 'Nightly',
@@ -426,6 +444,8 @@ export const en = {
     stored: 'Kept on this phone. Nothing is sent anywhere, so export a copy now and then.',
   },
   demo: {
+    short: 'Everything you do stays in this browser.',
+    details: 'Details',
     badge: 'Demo',
     title: "You're looking at the live demo",
     body: 'Everything you do stays in this browser — nothing is sent anywhere. Voice, alarms, drawing and the 3D view all work; only multi-device sync and the server-side nightly backup need the full version.',

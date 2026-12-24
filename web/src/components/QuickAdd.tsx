@@ -15,7 +15,7 @@ import { useTranslation, useUi } from '../store/ui';
  * "oil change under cars corolla tomorrow at 8" typed by hand behaves exactly
  * like the spoken version, and shows what it understood before you commit.
  */
-export function QuickAdd({ parentId = null, autoFocus }: { parentId?: string | null; autoFocus?: boolean }) {
+export function QuickAdd({ parentId = null, autoFocus, initialText = '' }: { parentId?: string | null; autoFocus?: boolean; initialText?: string }) {
   const { dict, locale } = useTranslation();
   const toast = useUi((s) => s.toast);
   const items = useData((s) => s.items);
@@ -23,7 +23,7 @@ export function QuickAdd({ parentId = null, autoFocus }: { parentId?: string | n
   const refresh = useData((s) => s.refresh);
   const settings = useAuth((s) => s.user?.settings);
 
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<CategorySuggestion[]>([]);
   const [chosenParent, setChosenParent] = useState<string | null>(parentId);
@@ -129,7 +129,12 @@ export function QuickAdd({ parentId = null, autoFocus }: { parentId?: string | n
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') void submit();
-            if (event.key === 'Escape') setText('');
+            // The first Escape clears the words; the next closes whatever this is in.
+            if (event.key === 'Escape' && text) {
+              event.preventDefault();
+              event.stopPropagation();
+              setText('');
+            }
           }}
           aria-label={dict.item.newItem}
         />

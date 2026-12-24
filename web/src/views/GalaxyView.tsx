@@ -18,6 +18,7 @@ export function GalaxyView() {
   const theme = useUi((s) => s.theme);
   const openDetail = useUi((s) => s.openDetail);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showAnyway, setShowAnyway] = useState(false);
   const [rootId, setRootId] = useState<string | null>(null);
 
   const tree = useMemo(() => buildTree(items), [items]);
@@ -28,13 +29,18 @@ export function GalaxyView() {
 
   const rootNode = rootId ? findNode(tree, rootId) : null;
 
-  if (!effects.threeD) {
+  if (!effects.threeD && !showAnyway) {
     return (
       <div className="view view--galaxy">
         <EmptyState
           icon={<Orbit size={34} />}
-          title={dict.galaxy.title}
-          hint={dict.settings.motionHint}
+          title={dict.galaxy.resting}
+          hint={dict.galaxy.restingBody}
+          action={
+            <button className="btn" onClick={() => setShowAnyway(true)}>
+              {dict.galaxy.showOnce}
+            </button>
+          }
         />
       </div>
     );

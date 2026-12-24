@@ -63,7 +63,7 @@ export function InsightsView() {
       <header className="view__head">
         <div className="grow">
           <h1 className="view__title">{dict.insight.title}</h1>
-          <p className="view__sub muted">{dict.focus.subtitle}</p>
+          <p className="view__sub muted">{dict.insightsIntro}</p>
         </div>
       </header>
 

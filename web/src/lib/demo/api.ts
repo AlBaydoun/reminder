@@ -355,7 +355,10 @@ function takeBackup(s: DemoState, kind: 'nightly' | 'manual' | 'pre-restore'): B
   };
   s.backups.unshift(record);
   // Keep the demo's storage bounded; the server keeps 30 nightly + 12 monthly.
-  if (s.backups.length > 20) s.backups.length = 20;
+  // Daily copies get their own allowance, so a week of them cannot push out a
+  // copy someone made on purpose.
+  const kept = { nightly: 7, other: 10 };
+  s.backups = s.backups.filter((b) => (b.kind === 'nightly' ? kept.nightly-- : kept.other--) > 0);
   if (kind === 'nightly') s.lastNightlyAt = record.createdAt;
   return { ...record, available: true } as BackupRecord;
 }

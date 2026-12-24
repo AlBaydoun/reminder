@@ -14,6 +14,7 @@ import { intlTag } from '../i18n';
 import { formatDuration } from '../lib/format';
 import { weeklyRecap, type WeeklyRecap } from '../lib/recap';
 import type { Locale } from '../lib/types';
+import { useLayer } from '../lib/layers';
 import { useCalm } from '../lib/useCalm';
 import { useAuth } from '../store/auth';
 import { useData } from '../store/data';
@@ -145,10 +146,11 @@ function RecapDialog({ endDay }: { endDay?: string }) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
+  useLayer(true, close);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-      else if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) go(index + 1);
+      if (event.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) go(index + 1);
       else if (event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) go(index - 1);
       else if (event.key === ' ') {
         event.preventDefault();
@@ -157,7 +159,7 @@ function RecapDialog({ endDay }: { endDay?: string }) {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [close, go, index, rtl]);
+  }, [go, index, rtl]);
 
   // ── Press, hold and swipe ──────────────────────────────────────────────
   const y = useMotionValue(0);

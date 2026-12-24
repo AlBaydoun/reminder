@@ -87,12 +87,12 @@ export function ItemRow({
           blocked ? 'is-blocked' : '',
           dragOver ? 'is-drag-over' : '',
           compact ? 'is-compact' : '',
+          item.dueAt ? 'has-when' : '',
         ]
           .filter(Boolean)
           .join(' ')}
         style={{
-          // Indent with a logical property so RTL indents from the right.
-          [dir === 'rtl' ? 'paddingRight' : 'paddingLeft']: 10 + node.depth * 20,
+          ['--row-depth' as string]: node.depth,
           ['--row-accent' as string]: accent,
         }}
         onClick={() => onOpen(item.id)}

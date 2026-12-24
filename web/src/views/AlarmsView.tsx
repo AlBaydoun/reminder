@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { AlarmClock, BellOff, BellRing, Plus, Trash2, Volume2 } from 'lucide-react';
+import { BellOff, BellRing, Pencil, Plus, Trash2, Volume2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AlarmHealth } from '../components/AlarmHealth';
 import { Countdown } from '../components/Countdown';
@@ -117,7 +117,7 @@ export function AlarmsView() {
                   <Volume2 size={15} />
                 </button>
                 <button className="btn btn-ghost btn-icon btn-sm" onClick={() => setEditing(reminder)} aria-label={dict.common.edit}>
-                  <AlarmClock size={15} />
+                  <Pencil size={15} />
                 </button>
                 <button
                   className="btn btn-ghost btn-icon btn-sm"

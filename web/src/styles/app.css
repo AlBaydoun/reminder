@@ -3723,3 +3723,122 @@
 @media (prefers-reduced-motion: reduce) { .empty-art__float, .empty-art__spark { animation: none; } .empty-art__spark { opacity: 0.8; } }
 :root[data-motion='calm'] .empty-art__float, :root[data-motion='calm'] .empty-art__spark { animation: none; }
 :root[data-motion='calm'] .empty-art__spark { opacity: 0.8; }
+
+/* ══ Phones ════════════════════════════════════════════════════════════════ */
+
+/* The indent lives here rather than inline so a narrow screen can spend less on it. */
+.item-row { --row-indent: 20px; padding-inline-start: calc(10px + var(--row-depth, 0) * var(--row-indent)); }
+
+.topbar .btn-icon, .voice-fab { flex-shrink: 0; }
+.topbar__search { margin-inline-end: auto; min-width: 0; }
+
+/* Small things to look at, thumb-sized things to press. */
+.item-row__check, .item-row__chevron { position: relative; }
+.item-row__check::after, .item-row__chevron::after { content: ''; position: absolute; inset: -12px -4px; }
+.toast__close { min-width: 32px; }
+
+.tabbar__item { flex: 1 1 0; min-width: 0; position: relative; }
+.tabbar__item > span:not(.tabbar__badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabbar__badge {
+  position: absolute; top: 2px; inset-inline-start: calc(50% + 6px); padding: 0 5px; border-radius: 99px;
+  font-size: 10px; font-weight: 700; color: var(--bg-void); background: var(--accent);
+}
+.tabbar__add {
+  flex: none; align-self: center; width: 52px; height: 52px; margin-inline: 4px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--bg-void); background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 6px 22px var(--accent-glow);
+  transition: transform 0.14s var(--ease-out);
+}
+.tabbar__add:active { transform: scale(0.93); }
+
+.modal-backdrop--top { place-items: start center; padding-top: calc(20px + env(safe-area-inset-top, 0px)); }
+.modal-backdrop--bottom { place-items: end center; padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.capture__hint { margin: 12px 4px 0; font-size: 12.5px; }
+.more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.more-grid__item {
+  display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 14px 4px; border-radius: 16px;
+  font-size: 12px; font-weight: 600; text-align: center; text-decoration: none; color: var(--text-dim);
+  background: var(--bg-raised); border: 1px solid var(--stroke); transition: transform 0.14s var(--ease-out);
+}
+.more-grid__item svg { color: var(--accent); }
+.more-grid__item.is-active { color: var(--accent); border-color: var(--accent); }
+.more-grid__item:active { transform: scale(0.96); }
+.more-grid__exit { margin-top: 12px; }
+
+.crash { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.crash__icon { color: var(--warn); }
+.crash__title { margin: 0; font-size: 20px; }
+
+/* The mark stays small; the button around it is big enough to hit. */
+.matrix-card__move { grid-template-columns: 24px 24px; gap: 0; padding: 0; }
+.matrix-card__square { width: 24px; height: 24px; border: 0; background: none; }
+.matrix-card__square::before { inset: 5px; border: 1.5px solid var(--sq); border-radius: 4px; transition: background-color 0.15s; }
+.matrix-card__square.is-here { background: none; }
+.matrix-card__square.is-here::before { background: var(--sq); }
+.matrix-card__square:not(:disabled):hover { background: none; }
+.matrix-card__square:not(:disabled):hover::before { background: color-mix(in srgb, var(--sq) 50%, transparent); }
+
+/* A deadline is wide. Where there is no room for both, it goes under the
+   title: a row that cannot say what the task is has said nothing. */
+.countdown { max-width: 100%; min-width: 0; }
+.countdown__date { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.today-grid > .panel { container-type: inline-size; }
+@container (max-width: 460px) {
+  .task-line { flex-wrap: wrap; row-gap: 5px; }
+  .task-line > .grow { flex: 1 1 calc(100% - 70px); }
+  .task-line > .item-row__check + .task-line__icon + .grow + .countdown { margin-inline-start: 61px; }
+  .task-line > .countdown { margin-inline-start: 30px; }
+  .focus-line > .grow { flex: 1 0 55%; }
+}
+.focus-line > .grow { min-width: 0; }
+
+@media (max-width: 900px) {
+  .palette__kbd { display: none; }
+}
+@media (hover: none) {
+  .item-row__add { opacity: 0.7; padding: 9px; margin: -5px; }
+}
+@media (max-width: 640px) {
+  .item-row { --row-indent: 14px; padding-inline-end: 6px; }
+  .item-row.has-when { flex-wrap: wrap; row-gap: 5px; }
+  .item-row__title { white-space: normal; overflow-wrap: anywhere; }
+  .item-row.has-when > .item-row__title, .item-row.has-when > .item-row__ink { flex: 1 1 calc(100% - 100px); }
+  .item-row.has-when > .item-row__meta { width: 100%; min-width: 0; padding-inline-start: 59px; }
+  .item-row.has-when > .item-row__meta .item-row__add { margin-inline-start: auto; }
+
+  .alarm-card { flex-wrap: wrap; gap: 8px 12px; padding: 14px; }
+  .alarm-card > .grow { flex: 1 1 calc(100% - 50px); min-width: 0; }
+  .alarm-card__actions { width: 100%; justify-content: flex-end; }
+  .alarm-card__actions .btn-icon { min-width: 44px; min-height: 40px; }
+
+  .canvas-toolbar__row > .canvas-toolbar__group { flex-wrap: wrap; }
+  .canvas-toolbar__row > .canvas-toolbar__group.grow { flex: 1 0 auto; }
+}
+@media (max-width: 380px) {
+  .item-row.has-when > .item-row__meta { padding-inline-start: 29px; }
+}
+.matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.matrix-card { min-width: 0; }
+@media (max-width: 720px) { .matrix { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .matrix-card { grid-template-columns: auto minmax(0, 1fr) auto; } }
+@media (hover: none) { .swatch { width: 28px; height: 28px; } }
+/* When even its own line is too short, the pill folds rather than spilling. */
+.countdown { flex-wrap: wrap; border-radius: 14px; row-gap: 0; }
+.countdown__clock { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
+@media (max-width: 640px) {
+  .item-row.has-when > .item-row__meta .countdown { order: -1; flex-shrink: 1; }
+  .item-row.has-when > .item-row__meta { flex-wrap: nowrap; }
+  .item-row__add { margin: 0; }
+  .focus-card__actions { flex-wrap: wrap; }
+  .tabbar__item { padding-inline: 1px; }
+  .segmented { max-width: 100%; flex-wrap: wrap; }
+}
+.sky { contain: paint; }
+@media (max-width: 900px) { .demo-chip { display: none; } }
+/* Labels on the accent take the page's own ground colour, so they stay
+   readable when the light theme makes the accent dark. */
+.voice-fab, .demo-chip, .rail__badge { color: var(--bg-void); }
+.more-grid__note { margin: 14px 2px 0; font-size: 12.5px; }
+@media (max-width: 640px) { .panel .btn { max-width: 100%; white-space: normal; } }
+/* A grid column grows to fit its widest content unless told otherwise, which
+   pushed a dialog with a text field in it off the side of a phone. */
+.modal-backdrop { grid-template-columns: minmax(0, 1fr); }

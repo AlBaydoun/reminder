@@ -43,7 +43,7 @@ export function GardenView() {
   );
 
   return (
-    <div className="view view--garden">
+    <div className="view view--garden" tabIndex={0}>
       <header className="view__head">
         <div className="grow">
           <h1 className="view__title">{dict.garden.title}</h1>

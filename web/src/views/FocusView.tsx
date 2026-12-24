@@ -78,9 +78,9 @@ export function FocusView() {
               </div>
 
               <div className="grow" onClick={() => openDetail(scored.item.id)}>
-                <h3 className="focus-card__title">
+                <h2 className="focus-card__title">
                   {scored.item.icon} {scored.item.title}
-                </h3>
+                </h2>
                 {path.length > 0 && <p className="faint">{path.map((p) => p.title).join(' › ')}</p>}
 
                 <div className="focus-card__reasons">

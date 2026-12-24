@@ -105,5 +105,7 @@ export const loadSplashScreen = () =>
 export const loadPreferences = () =>
   plugin('Preferences', async () => plain((await import('@capacitor/preferences')).Preferences));
 
+export const loadShare = () => plugin('Share', async () => plain((await import('@capacitor/share')).Share));
+
 export const loadFilesystem = () =>
   plugin('Filesystem', async () => await import('@capacitor/filesystem'));

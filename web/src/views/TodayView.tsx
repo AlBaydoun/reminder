@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { AlarmClock, CalendarClock, Flame, Sparkles, Sun, Zap } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { QuickAdd } from '../components/QuickAdd';
 import { SkyHero } from '../components/SkyHero';
 import { Countdown } from '../components/Countdown';
@@ -15,6 +15,53 @@ import { useAuth } from '../store/auth';
 import { itemPath, useData } from '../store/data';
 import { useTranslation, useUi } from '../store/ui';
 
+function Section({ icon, title, accent, children }: { icon: ReactNode; title: string; accent?: string; children: ReactNode }) {
+  return (
+    <motion.section
+      className="panel glass"
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 200, damping: 26 }}
+    >
+      <header className="panel__head" style={accent ? { color: accent } : undefined}>
+        {icon}
+        <h2>{title}</h2>
+      </header>
+      {children}
+    </motion.section>
+  );
+}
+
+function TaskLine({ id, when, tone }: { id: string; when?: string | null; tone?: 'overdue' }) {
+  const { dict } = useTranslation();
+  const items = useData((s) => s.items);
+  const toggleComplete = useData((s) => s.toggleComplete);
+  const openDetail = useUi((s) => s.openDetail);
+  const item = items.find((i) => i.id === id);
+  if (!item) return null;
+  const path = itemPath(items, id).slice(0, -1);
+  return (
+    <div className={`task-line ${tone === 'overdue' ? 'is-overdue' : ''}`} onClick={() => openDetail(id)}>
+      <button
+        className="item-row__check"
+        onClick={(event) => {
+          event.stopPropagation();
+          void toggleComplete(id, true);
+        }}
+        aria-label={dict.item.complete}
+      >
+        <span />
+      </button>
+      <span className="task-line__icon">{item.icon || '•'}</span>
+      <span className="grow truncate">
+        {item.title}
+        {path.length > 0 && <span className="faint task-line__path"> · {path.map((p) => p.title).join(' › ')}</span>}
+      </span>
+      {when && <Countdown dueAt={when} />}
+    </div>
+  );
+}
+
 /** The landing screen: what is due, what is next, and what is worth doing now. */
 export function TodayView() {
   const { dict, locale } = useTranslation();
@@ -22,7 +69,6 @@ export function TodayView() {
   const items = useData((s) => s.items);
   const reminders = useData((s) => s.reminders);
   const overview = useData((s) => s.overview);
-  const toggleComplete = useData((s) => s.toggleComplete);
   const openDetail = useUi((s) => s.openDetail);
 
   const greeting = useMemo(() => {
@@ -69,57 +115,6 @@ export function TodayView() {
 
   const titleFor = (id: string) => items.find((i) => i.id === id)?.title ?? '';
 
-  const Section = ({
-    icon,
-    title,
-    accent,
-    children,
-  }: {
-    icon: React.ReactNode;
-    title: string;
-    accent?: string;
-    children: React.ReactNode;
-  }) => (
-    <motion.section
-      className="panel glass"
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 200, damping: 26 }}
-    >
-      <header className="panel__head" style={accent ? { color: accent } : undefined}>
-        {icon}
-        <h2>{title}</h2>
-      </header>
-      {children}
-    </motion.section>
-  );
-
-  const TaskLine = ({ id, when, tone }: { id: string; when?: string | null; tone?: 'overdue' }) => {
-    const item = items.find((i) => i.id === id);
-    if (!item) return null;
-    const path = itemPath(items, id).slice(0, -1);
-    return (
-      <div className={`task-line ${tone === 'overdue' ? 'is-overdue' : ''}`} onClick={() => openDetail(id)}>
-        <button
-          className="item-row__check"
-          onClick={(event) => {
-            event.stopPropagation();
-            void toggleComplete(id, true);
-          }}
-          aria-label={dict.item.complete}
-        >
-          <span />
-        </button>
-        <span className="task-line__icon">{item.icon || '•'}</span>
-        <span className="grow truncate">
-          {item.title}
-          {path.length > 0 && <span className="faint task-line__path"> · {path.map((p) => p.title).join(' › ')}</span>}
-        </span>
-        {when && <Countdown dueAt={when} />}
-      </div>
-    );
-  };
-
   const nothingDue = overdue.length === 0 && dueToday.length === 0 && focus.length === 0;
 
   return (
@@ -149,12 +144,6 @@ export function TodayView() {
       <RecapPrompt />
 
       <QuickAdd />
-
-      {/* Today's quests and this week's boss: one is today's game, the other the week's. */}
-      <div className="today-play">
-        <QuestBoard />
-        <BossCard />
-      </div>
 
       <div className="today-grid">
         {overdue.length > 0 && (
@@ -218,6 +207,12 @@ export function TodayView() {
       {nothingDue && (
         <EmptyState art="clear" icon={<Sun size={34} />} title={dict.today.nothingDue} hint={dict.app.tagline} />
       )}
+
+      {/* Today's quests and this week's boss: one is today's game, the other the week's. */}
+      <div className="today-play">
+        <QuestBoard />
+        <BossCard />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { IS_LOCAL } from './lib/api';
 import { setSoundUrlResolver, unlockAudio } from './lib/audio/player';
 import { initNative, IS_NATIVE_BUILD, isNative } from './lib/native/bridge';
@@ -36,7 +37,9 @@ const root = createRoot(container);
 const render = () =>
   root.render(
     <StrictMode>
-      <App />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
     </StrictMode>,
   );
 
