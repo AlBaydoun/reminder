@@ -208,13 +208,13 @@ check('deleting the alarm takes it back from Android', after.length === 0, `${af
 await page.locator('.tabbar__add').click();
 await page.waitForSelector('[role="dialog"]');
 await page.waitForTimeout(500);
-const before = page.url();
+const openOn = page.url();
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
 await page.waitForTimeout(1200);
 // The first Back may only have put the keyboard away.
 if (await page.locator('[role="dialog"]').count()) adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
 await page.waitForTimeout(1200);
-check('Back closes the sheet and stays on the screen', (await page.locator('[role="dialog"]').count()) === 0 && page.url() === before);
+check('Back closes the sheet and stays on the screen', (await page.locator('[role="dialog"]').count()) === 0 && page.url() === openOn);
 
 const log = adb('logcat', '-d');
 writeFileSync(join(OUT, 'logcat.txt'), log);
